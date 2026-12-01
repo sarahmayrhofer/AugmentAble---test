@@ -60,24 +60,35 @@ const extId = sw.url().split('/')[2];
 console.log(`Erweiterung geladen: ${extId}`);
 const setStore = (obj) => sw.evaluate(async (o) => { await chrome.storage.local.clear(); await chrome.storage.local.set(o); }, obj);
 
-// Anfragen an HuggingFace (vom Service Worker) mitschneiden; im Mock-Modus beantworten
+// Anfragen an HuggingFace mitschneiden; im Mock-Modus beantworten. Playwright fängt Anfragen
+// aus dem Service Worker einer Erweiterung nicht ab, daher wird fetch im Service Worker umgehängt
+// (der Listener in background.js ruft das globale fetch bei jeder Anfrage neu auf).
 let hfMode = 'mock';
-const hfLog = [];
-await context.route('https://router.huggingface.co/**', async (route) => {
-  const req = route.request();
-  let prompt = null, model = null;
-  try { const b = JSON.parse(req.postData()); model = b.model; prompt = b.messages[0].content.filter((c) => c.type === 'text').map((c) => c.text).join(' '); } catch {}
-  const entry = { url: req.url(), auth: req.headers()['authorization'] || '', model, prompt };
-  hfLog.push(entry);
-  if (hfMode === 'mock') {
-    entry.status = 200;
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content: 'MOCK description of the image' } }] }) });
+let hfLog = [];
+const armSw = (mode) => sw.evaluate((mode) => {
+  if (!self.__hf) {
+    const orig = self.fetch.bind(self);
+    self.__hf = { mode, log: [] };
+    self.fetch = async (url, opts = {}) => {
+      if (!String(url).startsWith('https://router.huggingface.co/')) return orig(url, opts);
+      let prompt = null, model = null;
+      try { const b = JSON.parse(opts.body); model = b.model; prompt = b.messages[0].content.filter((c) => c.type === 'text').map((c) => c.text).join(' '); } catch {}
+      const entry = { url: String(url), auth: (opts.headers || {}).Authorization || '', model, prompt };
+      self.__hf.log.push(entry);
+      if (self.__hf.mode === 'mock') {
+        entry.status = 200;
+        return new Response(JSON.stringify({ choices: [{ message: { content: 'MOCK description of the image' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      const r = await orig(url, opts);
+      entry.status = r.status;
+      entry.body = (await r.clone().text()).slice(0, 300);
+      return r;
+    };
   }
-  const res = await route.fetch({ timeout: 60000 });
-  entry.status = res.status();
-  entry.body = (await res.text()).slice(0, 300);
-  return route.fulfill({ response: res });
-});
+  self.__hf.mode = mode;
+  self.__hf.log = [];
+}, mode);
+const readSwLog = async () => (hfLog = await sw.evaluate(() => (self.__hf ? self.__hf.log : [])));
 // Testseiten unter https://testfall.test/ ausliefern
 let currentHtml = '';
 await context.route('https://testfall.test/**', (route) => {
@@ -90,7 +101,7 @@ await context.route('https://testfall.test/**', (route) => {
 async function openCase(id, html, { ai = false, key = 'TEST_KEY' } = {}) {
   await setStore(ai ? { ai_enabled: true, hf_api_key: key } : {});
   currentHtml = html;
-  hfLog.length = 0;
+  await armSw(hfMode);
   const page = await context.newPage();
   const errors = [];
   let prompts = 0;
@@ -109,6 +120,7 @@ async function openCase(id, html, { ai = false, key = 'TEST_KEY' } = {}) {
       await page.waitForTimeout(500);
     }
   }
+  await readSwLog();
   await page.evaluate(AXE_SRC);
   await page.evaluate(HELPERS);
   await page.evaluate(({ prompts, log, err }) => {
