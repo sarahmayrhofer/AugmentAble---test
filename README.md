@@ -19,7 +19,7 @@ Eine Testumgebung für das Userscript **AugmentAble**. Sie prüft das Skript geg
 
 ---
 
-## Vier Arten zu testen
+## Fünf Arten zu testen
 
 ### 1. Testfälle je Kritikpunkt (automatisch, etwa 1 Minute)
 28 kleine Testseiten, je eine pro Problem, zum Beispiel „Label umschließt Feld“, „Link in SVG“ oder „deutsche Seite ohne lang“. Beide Versionen laufen dagegen.
@@ -51,6 +51,12 @@ Eine Übersichtsseite listet alle Testfälle mit ihrer Erwartung, jeder Fall hat
 - **Lokal:** `npm run playground` erzeugt `docs/`. Tampermonkey braucht dann „Zugriff auf Datei-URLs“ in den Erweiterungseinstellungen.
 - Auf der Übersichtsseite gibt es Installationslinks für v141 und v140 (immer nur eine Version aktiv lassen).
 - Prüfen im Browser über *DevTools → Elements → Accessibility* oder mit einem Screenreader (NVDA, VoiceOver).
+
+### 5. Chrome-Erweiterung
+Der Ordner [`extension/`](extension) ist AugmentAble als Chrome-Erweiterung (Manifest V3). Sie wird aus dem Userscript gebaut, das unverändert die einzige Quelle bleibt: `npm run build:extension`.
+- **Installieren:** `chrome://extensions` öffnen, oben rechts den **Entwicklermodus** einschalten, **Entpackte Erweiterung laden** klicken und den Ordner `extension/` wählen. Tampermonkey-Version dabei deaktivieren.
+- **KI einschalten:** auf das Erweiterungssymbol klicken, den HuggingFace-Key eintragen, „KI-Bildbeschreibung einschalten“ anhaken und die Seite neu laden. Den Schalter gibt es auch im Panel.
+- **Test:** `npm run test:extension` lädt die Erweiterung in Chromium und lässt alle Testfälle dagegen laufen, außerdem Einstellungen, Host-Sperre und den KI-Pfad. Mit `HF_API_KEY` kommt ein echter HuggingFace-Aufruf dazu. Der Test läuft automatisch bei jedem Push und im KI-Check.
 
 ---
 
