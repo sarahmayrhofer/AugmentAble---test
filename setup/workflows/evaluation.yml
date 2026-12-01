@@ -57,6 +57,8 @@ jobs:
         run: npm run smoke
       - name: Chrome-Erweiterung (alle Testfälle, KI als Mock)
         run: npm run test:extension
+      - name: Proxy (Zugangscodes, Limits, Cache)
+        run: npm run test:proxy
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: smoke-results, path: results/ }

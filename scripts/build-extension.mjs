@@ -2,11 +2,17 @@
 // Das Userscript bleibt die einzige Quelle: Es wird unverändert in content.js eingebettet,
 // nur die drei Tampermonkey-Funktionen werden ersetzt:
 //   GM_getValue / GM_setValue → chrome.storage.local (vor dem Start einmal geladen, daher synchron)
-//   GM_xmlhttpRequest         → Nachricht an den Service Worker, der nur router.huggingface.co aufruft
+//   GM_xmlhttpRequest         → Nachricht an den Service Worker, der nur erlaubte Hosts aufruft
 //
-//   npm run build:extension               (v141, Standard)
-//   SCRIPT=original npm run build:extension   (v140, zum Vergleich → extension-v140/)
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+// Zugang zur KI (Einstellungsseite der Erweiterung):
+//   Zugangscode  – Anfragen gehen an den AugmentAble-Proxy (proxy/, URL in proxy/config.json);
+//                  der Code ersetzt den API-Key, die Kosten trägt der Dienst
+//   Eigener Key  – wie im Userscript direkt an router.huggingface.co
+//
+//   npm run build:extension                    (v141, Standard)
+//   SCRIPT=original npm run build:extension    (v140, zum Vergleich → extension-v140/)
+//   PROXY_URL=https://… npm run build:extension (Proxy-Adresse überschreiben)
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +23,7 @@ const SRC = which === 'original'
   ? path.join(ROOT, 'userscript', 'original', 'augmentable-v140.user.js')
   : path.join(ROOT, 'userscript', 'augmentable.user.js');
 const OUT = path.join(ROOT, process.env.EXT_OUT || (which === 'original' ? 'extension-v140' : 'extension'));
+const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
 
 const raw = readFileSync(SRC, 'utf8');
 const meta = (k) => (raw.match(new RegExp(`@${k}\\s+(.+)`)) || [])[1]?.trim();
@@ -29,6 +36,13 @@ const connect = [...raw.matchAll(/@connect\s+(\S+)/g)].map((m) => m[1]);
 if (!connect.length) connect.push('router.huggingface.co');
 const sha = createHash('sha256').update(raw).digest('hex');
 
+// Proxy-Adresse (leer = nur „eigener Key“)
+const cfgFile = path.join(ROOT, 'proxy', 'config.json');
+const cfg = existsSync(cfgFile) ? JSON.parse(readFileSync(cfgFile, 'utf8')) : {};
+const PROXY = String(process.env.PROXY_URL ?? cfg.url ?? '').replace(/\/+$/, '');
+if (PROXY && !/^https:\/\/[^/]+$/.test(PROXY)) throw new Error(`Proxy-URL muss https://host ohne Pfad sein: ${PROXY}`);
+const hosts = [...connect, ...(PROXY ? [new URL(PROXY).hostname] : [])];
+
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
@@ -36,10 +50,10 @@ const manifest = {
   manifest_version: 3,
   name: 'AugmentAble',
   version: version.replace(/[^0-9.]/g, '').split('.').slice(0, 4).join('.') || '0',
-  version_name: `${version} (aus ${path.relative(ROOT, SRC).replace(/\\/g, '/')})`,
+  version_name: `${version} (aus ${rel(SRC)})`,
   description: (meta('description') || 'Barrierefreiheit verbessern').slice(0, 132),
   permissions: ['storage'],
-  host_permissions: connect.map((h) => `https://${h}/*`),
+  host_permissions: hosts.map((h) => `https://${h}/*`),
   background: { service_worker: 'background.js' },
   content_scripts: [{ matches: ['<all_urls>'], js: ['content.js'], run_at: 'document_idle' }],
   options_page: 'options.html',
@@ -48,20 +62,37 @@ const manifest = {
 writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
 writeFileSync(path.join(OUT, 'content.js'), `// AUTOMATISCH ERZEUGT von scripts/build-extension.mjs – nicht von Hand ändern.
-// Quelle: ${path.relative(ROOT, SRC).replace(/\\/g, '/')} (v${version}, sha256 ${sha})
+// Quelle: ${rel(SRC)} (v${version}, sha256 ${sha})
 chrome.storage.local.get(null, (store) => {
   store = store || {};
-  const GM_getValue = (k, d) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : d);
-  const GM_setValue = (k, v) => { store[k] = v; chrome.storage.local.set({ [k]: v }); };
+  const PROXY = ${JSON.stringify(PROXY)};
+  const HF = 'https://router.huggingface.co';
+  // Zugangscode-Modus: Code statt HF-Key, Anfragen an den Proxy (gleiches API-Format)
+  const useCode = () => !!PROXY && (store.mode || 'code') === 'code';
+  const has = (k) => Object.prototype.hasOwnProperty.call(store, k);
+  const GM_getValue = (k, d) => {
+    if (k === 'hf_api_key') return (useCode() ? store.access_code : store.hf_api_key) || d;
+    return has(k) ? store[k] : d;
+  };
+  const GM_setValue = (k, v) => {
+    if (k === 'hf_api_key' && useCode()) k = 'access_code';
+    store[k] = v; chrome.storage.local.set({ [k]: v });
+  };
   const GM_xmlhttpRequest = (details) => {
+    let url = details.url;
+    if (useCode() && url.startsWith(HF + '/')) url = PROXY + url.slice(HF.length);
     chrome.runtime.sendMessage(
-      { type: 'augmentable-xhr', method: details.method || 'GET', url: details.url, headers: details.headers || {}, data: details.data },
+      { type: 'augmentable-xhr', method: details.method || 'GET', url, headers: details.headers || {}, data: details.data },
       (res) => {
         if (chrome.runtime.lastError || !res || res.status === 0) { details.onerror && details.onerror(res || {}); return; }
         details.onload && details.onload({ status: res.status, responseText: res.responseText });
       }
     );
   };
+  // Abfrage beim Einschalten im Panel: im Zugangscode-Modus nach dem Code fragen
+  const prompt = (msg, d) => window.prompt(useCode()
+    ? '♿ AugmentAble: Zugangscode eingeben (erhalten Sie vom AugmentAble-Team).\\nHinweis: Bilder dieser Seite werden zur Beschreibung an den AugmentAble-Dienst übertragen.'
+    : msg, d);
   // ─── Userscript (unverändert) ───────────────────────────────────────────────
 ${raw}
   // ─── Ende Userscript ────────────────────────────────────────────────────────
@@ -70,8 +101,8 @@ ${raw}
 
 writeFileSync(path.join(OUT, 'background.js'), `// AUTOMATISCH ERZEUGT von scripts/build-extension.mjs – nicht von Hand ändern.
 // Führt die Anfragen des Content-Scripts aus (wie GM_xmlhttpRequest mit @connect).
-// Erlaubt sind nur die Hosts aus @connect, nur über https.
-const ALLOWED = ${JSON.stringify(connect)};
+// Erlaubt sind nur die Hosts aus @connect und der AugmentAble-Proxy, nur über https.
+const ALLOWED = ${JSON.stringify(hosts)};
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== 'augmentable-xhr') return;
   let url;
@@ -90,17 +121,19 @@ writeFileSync(path.join(OUT, 'options.html'), `<!doctype html>
 <meta charset="utf-8">
 <title>AugmentAble – Einstellungen</title>
 <style>
-  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; min-width: 340px; color: #111; background: #fff; }
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; min-width: 340px; max-width: 460px; color: #111; background: #fff; }
   h1 { font-size: 18px; margin: 0 0 4px; }
   p.v { margin: 0 0 16px; color: #444; font-size: 13px; }
-  label { display: block; font-weight: 600; margin: 12px 0 4px; }
-  input[type=password] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #555; border-radius: 4px; }
-  .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-  .row label { margin: 0; font-weight: 400; }
+  fieldset { border: 1px solid #767676; border-radius: 4px; margin: 14px 0 0; padding: 8px 12px 12px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  label.f { display: block; font-weight: 600; margin: 10px 0 4px; }
+  input[type=password], input[type=text] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #555; border-radius: 4px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
   button { font: inherit; padding: 6px 14px; margin-top: 16px; border: 0; border-radius: 4px; background: #0b57d0; color: #fff; cursor: pointer; }
   button:focus-visible, input:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
   #status { margin-top: 10px; min-height: 1.5em; color: #0a5c2b; }
-  small { color: #444; }
+  small { color: #444; display: block; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -108,9 +141,21 @@ writeFileSync(path.join(OUT, 'options.html'), `<!doctype html>
   <h1>♿ AugmentAble</h1>
   <p class="v">Version ${version}</p>
   <div class="row"><input type="checkbox" id="ai"><label for="ai">KI-Bildbeschreibung einschalten</label></div>
-  <label for="key">HuggingFace API Key</label>
-  <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="hf_…" aria-describedby="hint">
-  <small id="hint">Wird nur lokal in Chrome gespeichert. Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an HuggingFace übertragen.</small>
+  <fieldset id="modes"${PROXY ? '' : ' hidden'}>
+    <legend>Zugang zur KI</legend>
+    <div class="row"><input type="radio" name="mode" id="mode-code" value="code"><label for="mode-code">Zugangscode (vom AugmentAble-Team)</label></div>
+    <div class="row"><input type="radio" name="mode" id="mode-own" value="own"><label for="mode-own">Eigener HuggingFace-Key</label></div>
+  </fieldset>
+  <div id="box-code">
+    <label class="f" for="code">Zugangscode</label>
+    <input type="text" id="code" autocomplete="off" spellcheck="false" placeholder="AA-XXXX-XXXX-XXXX" aria-describedby="hint-code">
+    <small id="hint-code">Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an den AugmentAble-Dienst übertragen. Gespeichert werden dort nur die erzeugten Beschreibungen, keine Bilder.</small>
+  </div>
+  <div id="box-own">
+    <label class="f" for="key">HuggingFace API Key</label>
+    <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="hf_…" aria-describedby="hint-own">
+    <small id="hint-own">Wird nur lokal in Chrome gespeichert. Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an HuggingFace übertragen.</small>
+  </div>
   <div><button id="save" type="button">Speichern</button></div>
   <p id="status" role="status"></p>
   <small>Änderungen gelten ab dem nächsten Neuladen der Seite.</small>
@@ -121,19 +166,31 @@ writeFileSync(path.join(OUT, 'options.html'), `<!doctype html>
 `);
 
 writeFileSync(path.join(OUT, 'options.js'), `// AUTOMATISCH ERZEUGT von scripts/build-extension.mjs – nicht von Hand ändern.
+const PROXY = ${JSON.stringify(PROXY)};
 const $ = (id) => document.getElementById(id);
-chrome.storage.local.get(['hf_api_key', 'ai_enabled'], (s) => {
+const mode = () => (PROXY && $('mode-code').checked ? 'code' : 'own');
+const show = () => { $('box-code').hidden = mode() !== 'code'; $('box-own').hidden = mode() !== 'own'; };
+chrome.storage.local.get(['hf_api_key', 'access_code', 'ai_enabled', 'mode'], (s) => {
   $('key').value = s.hf_api_key || '';
+  $('code').value = s.access_code || '';
   $('ai').checked = !!s.ai_enabled;
+  const m = PROXY ? (s.mode || 'code') : 'own';
+  $('mode-' + m).checked = true;
+  show();
 });
+$('mode-code').addEventListener('change', show);
+$('mode-own').addEventListener('change', show);
 $('save').addEventListener('click', () => {
+  const m = mode();
   const key = $('key').value.trim();
+  const code = $('code').value.trim().toUpperCase();
   const ai = $('ai').checked;
-  if (ai && !key) { $('status').textContent = 'Für die KI wird ein API Key benötigt.'; $('key').focus(); return; }
-  chrome.storage.local.set({ hf_api_key: key, ai_enabled: ai }, () => {
+  if (ai && m === 'code' && !code) { $('status').textContent = 'Für die KI wird ein Zugangscode benötigt.'; $('code').focus(); return; }
+  if (ai && m === 'own' && !key) { $('status').textContent = 'Für die KI wird ein API Key benötigt.'; $('key').focus(); return; }
+  chrome.storage.local.set({ mode: m, hf_api_key: key, access_code: code, ai_enabled: ai }, () => {
     $('status').textContent = 'Gespeichert. Bitte die Seite neu laden.';
   });
 });
 `);
 
-console.log(`✓ Erweiterung v${version} → ${path.relative(ROOT, OUT).replace(/\\/g, '/')}/ (Quelle ${path.relative(ROOT, SRC).replace(/\\/g, '/')}, ${grants.join(', ')}; Hosts ${connect.join(', ')})`);
+console.log(`✓ Erweiterung v${version} → ${rel(OUT)}/ (Quelle ${rel(SRC)}, ${grants.join(', ')}; Hosts ${hosts.join(', ')}${PROXY ? '' : '; ohne Proxy – nur eigener Key'})`);

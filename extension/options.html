@@ -4,17 +4,19 @@
 <meta charset="utf-8">
 <title>AugmentAble – Einstellungen</title>
 <style>
-  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; min-width: 340px; color: #111; background: #fff; }
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; min-width: 340px; max-width: 460px; color: #111; background: #fff; }
   h1 { font-size: 18px; margin: 0 0 4px; }
   p.v { margin: 0 0 16px; color: #444; font-size: 13px; }
-  label { display: block; font-weight: 600; margin: 12px 0 4px; }
-  input[type=password] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #555; border-radius: 4px; }
-  .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-  .row label { margin: 0; font-weight: 400; }
+  fieldset { border: 1px solid #767676; border-radius: 4px; margin: 14px 0 0; padding: 8px 12px 12px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  label.f { display: block; font-weight: 600; margin: 10px 0 4px; }
+  input[type=password], input[type=text] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #555; border-radius: 4px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
   button { font: inherit; padding: 6px 14px; margin-top: 16px; border: 0; border-radius: 4px; background: #0b57d0; color: #fff; cursor: pointer; }
   button:focus-visible, input:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
   #status { margin-top: 10px; min-height: 1.5em; color: #0a5c2b; }
-  small { color: #444; }
+  small { color: #444; display: block; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -22,9 +24,21 @@
   <h1>♿ AugmentAble</h1>
   <p class="v">Version 141.2</p>
   <div class="row"><input type="checkbox" id="ai"><label for="ai">KI-Bildbeschreibung einschalten</label></div>
-  <label for="key">HuggingFace API Key</label>
-  <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="hf_…" aria-describedby="hint">
-  <small id="hint">Wird nur lokal in Chrome gespeichert. Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an HuggingFace übertragen.</small>
+  <fieldset id="modes" hidden>
+    <legend>Zugang zur KI</legend>
+    <div class="row"><input type="radio" name="mode" id="mode-code" value="code"><label for="mode-code">Zugangscode (vom AugmentAble-Team)</label></div>
+    <div class="row"><input type="radio" name="mode" id="mode-own" value="own"><label for="mode-own">Eigener HuggingFace-Key</label></div>
+  </fieldset>
+  <div id="box-code">
+    <label class="f" for="code">Zugangscode</label>
+    <input type="text" id="code" autocomplete="off" spellcheck="false" placeholder="AA-XXXX-XXXX-XXXX" aria-describedby="hint-code">
+    <small id="hint-code">Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an den AugmentAble-Dienst übertragen. Gespeichert werden dort nur die erzeugten Beschreibungen, keine Bilder.</small>
+  </div>
+  <div id="box-own">
+    <label class="f" for="key">HuggingFace API Key</label>
+    <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="hf_…" aria-describedby="hint-own">
+    <small id="hint-own">Wird nur lokal in Chrome gespeichert. Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an HuggingFace übertragen.</small>
+  </div>
   <div><button id="save" type="button">Speichern</button></div>
   <p id="status" role="status"></p>
   <small>Änderungen gelten ab dem nächsten Neuladen der Seite.</small>

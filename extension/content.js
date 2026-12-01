@@ -2,17 +2,34 @@
 // Quelle: userscript/augmentable.user.js (v141.2, sha256 f645dd6aa2347347a27f19786149ea32d7de0a2adfb72a7ae9671abba2c38408)
 chrome.storage.local.get(null, (store) => {
   store = store || {};
-  const GM_getValue = (k, d) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : d);
-  const GM_setValue = (k, v) => { store[k] = v; chrome.storage.local.set({ [k]: v }); };
+  const PROXY = "";
+  const HF = 'https://router.huggingface.co';
+  // Zugangscode-Modus: Code statt HF-Key, Anfragen an den Proxy (gleiches API-Format)
+  const useCode = () => !!PROXY && (store.mode || 'code') === 'code';
+  const has = (k) => Object.prototype.hasOwnProperty.call(store, k);
+  const GM_getValue = (k, d) => {
+    if (k === 'hf_api_key') return (useCode() ? store.access_code : store.hf_api_key) || d;
+    return has(k) ? store[k] : d;
+  };
+  const GM_setValue = (k, v) => {
+    if (k === 'hf_api_key' && useCode()) k = 'access_code';
+    store[k] = v; chrome.storage.local.set({ [k]: v });
+  };
   const GM_xmlhttpRequest = (details) => {
+    let url = details.url;
+    if (useCode() && url.startsWith(HF + '/')) url = PROXY + url.slice(HF.length);
     chrome.runtime.sendMessage(
-      { type: 'augmentable-xhr', method: details.method || 'GET', url: details.url, headers: details.headers || {}, data: details.data },
+      { type: 'augmentable-xhr', method: details.method || 'GET', url, headers: details.headers || {}, data: details.data },
       (res) => {
         if (chrome.runtime.lastError || !res || res.status === 0) { details.onerror && details.onerror(res || {}); return; }
         details.onload && details.onload({ status: res.status, responseText: res.responseText });
       }
     );
   };
+  // Abfrage beim Einschalten im Panel: im Zugangscode-Modus nach dem Code fragen
+  const prompt = (msg, d) => window.prompt(useCode()
+    ? '♿ AugmentAble: Zugangscode eingeben (erhalten Sie vom AugmentAble-Team).\nHinweis: Bilder dieser Seite werden zur Beschreibung an den AugmentAble-Dienst übertragen.'
+    : msg, d);
   // ─── Userscript (unverändert) ───────────────────────────────────────────────
 // ==UserScript==
 // @name         AugmentAbleDemo

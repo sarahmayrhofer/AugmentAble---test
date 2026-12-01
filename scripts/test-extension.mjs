@@ -24,7 +24,8 @@ const AXE_SRC = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'best-practice']; // wie harness/core.mjs
 const which = process.env.SCRIPT || 'fixed';
 const EXT = path.join(ROOT, 'results', 'extension-test', which);
-execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-extension.mjs')], { env: { ...process.env, SCRIPT: which, EXT_OUT: path.relative(ROOT, EXT) }, stdio: 'inherit' });
+const TEST_PROXY = 'https://proxy.augmentable.test'; // Test-Adresse; Anfragen dorthin beantwortet der Mock
+execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-extension.mjs')], { env: { ...process.env, SCRIPT: which, EXT_OUT: path.relative(ROOT, EXT), PROXY_URL: TEST_PROXY }, stdio: 'inherit' });
 
 function png(w, h) {
   const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -70,7 +71,8 @@ const armSw = (mode) => sw.evaluate((mode) => {
     const orig = self.fetch.bind(self);
     self.__hf = { mode, log: [] };
     self.fetch = async (url, opts = {}) => {
-      if (!String(url).startsWith('https://router.huggingface.co/')) return orig(url, opts);
+      const u = String(url);
+      if (!u.startsWith('https://router.huggingface.co/') && !u.startsWith('https://proxy.augmentable.test/')) return orig(url, opts);
       let prompt = null, model = null;
       try { const b = JSON.parse(opts.body); model = b.model; prompt = b.messages[0].content.filter((c) => c.type === 'text').map((c) => c.text).join(' '); } catch {}
       const entry = { url: String(url), auth: (opts.headers || {}).Authorization || '', model, prompt };
@@ -99,7 +101,7 @@ await context.route('https://testfall.test/**', (route) => {
 });
 
 async function openCase(id, html, { ai = false, key = 'TEST_KEY' } = {}) {
-  await setStore(ai ? { ai_enabled: true, hf_api_key: key } : {});
+  await setStore(ai ? { ai_enabled: true, mode: 'own', hf_api_key: key } : {});
   currentHtml = html;
   await armSw(hfMode);
   const page = await context.newPage();
@@ -155,11 +157,12 @@ for (const c of CASES.filter((c) => !process.env.CASE || c.id.startsWith(process
   const p = await context.newPage();
   await p.goto(`chrome-extension://${extId}/options.html`);
   await p.check('#ai');
+  await p.check('#mode-own');
   await p.fill('#key', 'hf_TESTKEY');
   await p.click('#save');
   await p.waitForFunction(() => document.getElementById('status').textContent.includes('Gespeichert'));
   const s = await sw.evaluate(() => chrome.storage.local.get(null));
-  record('e1-einstellungen', 'Einstellungsseite speichert Key und KI-Schalter', { pass: s.hf_api_key === 'hf_TESTKEY' && s.ai_enabled === true, detail: `gespeichert: ai_enabled=${s.ai_enabled}, Key ${s.hf_api_key ? 'vorhanden' : 'fehlt'}` });
+  record('e1-einstellungen', 'Einstellungsseite speichert Key und KI-Schalter', { pass: s.hf_api_key === 'hf_TESTKEY' && s.ai_enabled === true && s.mode === 'own', detail: `gespeichert: ai_enabled=${s.ai_enabled}, Key ${s.hf_api_key ? 'vorhanden' : 'fehlt'}` });
   // ─── E2 nur erlaubte Hosts ───────────────────────────────────────────────
   const r = await p.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ type: 'augmentable-xhr', method: 'GET', url: 'https://example.com/' }, ok)));
   record('e2-nur-huggingface', 'Service Worker lehnt fremde Hosts ab', { pass: r && r.status === 0 && /not allowed/.test(r.error), detail: `example.com → ${JSON.stringify(r)}` });
@@ -175,6 +178,36 @@ const KI_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><tit
   record('e3-ki-mock', 'KI-Pfad über Service Worker (Mock)', {
     pass: alt === 'MOCK description of the image' && call.auth === 'Bearer hf_MOCKKEY' && /\/v1\/chat\/completions$/.test(call.url || ''),
     detail: `Anfragen: ${hfLog.length}, Modell ${call.model}, Authorization ${call.auth ? 'gesetzt' : 'fehlt'}, alt=${JSON.stringify(alt)}`,
+  });
+  await page.close();
+}
+
+// ─── E5 Zugangscode-Modus: Einstellungen + Anfrage geht an den Proxy ───────
+{
+  await setStore({});
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${extId}/options.html`);
+  const defaultCode = await p.isChecked('#mode-code');
+  await p.check('#ai');
+  await p.fill('#code', 'aa-test-code-0001');
+  await p.click('#save');
+  await p.waitForFunction(() => document.getElementById('status').textContent.includes('Gespeichert'));
+  const s = await sw.evaluate(() => chrome.storage.local.get(null));
+  await p.close();
+  record('e5a-zugangscode-einstellungen', 'Einstellungsseite: Zugangscode ist Standard und wird gespeichert', { pass: defaultCode && s.mode === 'code' && s.access_code === 'AA-TEST-CODE-0001' && s.ai_enabled === true, detail: `Standard Zugangscode: ${defaultCode}, gespeichert mode=${s.mode}, Code ${s.access_code}` });
+
+  await armSw('mock');
+  currentHtml = KI_HTML;
+  const page = await context.newPage();
+  await page.goto('https://testfall.test/e5-proxy/', { waitUntil: 'load' });
+  const t0 = Date.now();
+  while (Date.now() - t0 < 20000 && !(await page.evaluate(() => document.getElementById('t').getAttribute('data-ai-done') === 'done'))) await page.waitForTimeout(500);
+  await readSwLog();
+  const alt = await page.evaluate(() => document.getElementById('t').getAttribute('alt'));
+  const call = hfLog[0] || {};
+  record('e5b-zugangscode-anfrage', 'Zugangscode-Modus: Anfrage geht an den Proxy, nicht an HuggingFace', {
+    pass: call.url === TEST_PROXY + '/v1/chat/completions' && call.auth === 'Bearer AA-TEST-CODE-0001' && alt === 'MOCK description of the image' && hfLog.every((l) => !l.url.includes('huggingface')),
+    detail: `→ ${call.url}, Authorization ${call.auth}, alt=${JSON.stringify(alt)}`,
   });
   await page.close();
 }

@@ -1,0 +1,22 @@
+name = "augmentable-proxy"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Datenbank: einmalig `npx wrangler d1 create augmentable` ausführen und die ausgegebene
+# database_id hier eintragen (siehe proxy/README.md).
+[[d1_databases]]
+binding = "DB"
+database_name = "augmentable"
+database_id = "HIER_DATABASE_ID_EINTRAGEN"
+
+[vars]
+# hf = HuggingFace-Router (Secret HF_API_KEY), azure = Azure OpenAI / AI Foundry
+# (Secrets AZURE_API_KEY, Variablen AZURE_ENDPOINT und AZURE_DEPLOYMENT)
+BACKEND = "hf"
+# Erlaubte HuggingFace-Modelle, das erste ist der Standard (wie MODELS im Userscript)
+MODELS = "Qwen/Qwen3-VL-30B-A3B-Instruct,google/gemma-3-27b-it,CohereLabs/aya-vision-32b"
+# Echte Modellaufrufe (Cache-Treffer zählen nicht)
+DAILY_LIMIT_PER_CODE = "200"
+MONTHLY_LIMIT = "20000"
+AZURE_ENDPOINT = ""
+AZURE_DEPLOYMENT = ""
