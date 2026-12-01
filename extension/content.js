@@ -1,5 +1,5 @@
 // AUTOMATISCH ERZEUGT von scripts/build-extension.mjs – nicht von Hand ändern.
-// Quelle: userscript/augmentable.user.js (v141.1, sha256 de7d057c73e02afbcdf73240f9496f3868f0775ef05911690322f95416e314ba)
+// Quelle: userscript/augmentable.user.js (v141.2, sha256 f645dd6aa2347347a27f19786149ea32d7de0a2adfb72a7ae9671abba2c38408)
 chrome.storage.local.get(null, (store) => {
   store = store || {};
   const GM_getValue = (k, d) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : d);
@@ -17,7 +17,7 @@ chrome.storage.local.get(null, (store) => {
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.1
+// @version      141.2
 // @description  AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer
 // @author       Your Name / Research Group
 // @match        *://*/*
@@ -54,6 +54,7 @@ chrome.storage.local.get(null, (store) => {
  *      die Bild-URL statt Canvas-Daten gesendet. Das Overlay erscheint nur im Hervorhebungsmodus.
  *      Modellliste aktualisiert (KI-Check 2026-10), Fallback auf das nächste Modell bei jedem
  *      Modellfehler; bei fehlendem Guthaben/ungültigem Key Hinweis im Panel statt weiterer Anfragen.
+ *      v141.2: Reihenfolge nach KI-Check 2026-12 (Qwen3-VL zuerst, aya-vision zuletzt).
  *  K10 Panel: Farben mit AAA-Kontrast, Landmark (aside mit Namen), scrollbare Bereiche fokussierbar.
  */
 
@@ -67,10 +68,12 @@ chrome.storage.local.get(null, (store) => {
     const API_URL = 'https://router.huggingface.co/v1/chat/completions';
     // Stand KI-Check 2026-10: die v140-Modelle Qwen2.5-VL-7B (nebius) und Qwen2-VL-7B sind bei
     // HuggingFace nicht mehr verfügbar. Kein fester Provider mehr – der Router wählt selbst.
+    // KI-Check 2026-12: Qwen3-VL am schnellsten (3/3, ~0,8 s); aya-vision nur, wenn der Anbieter
+    // Cohere im HuggingFace-Konto freigeschaltet ist – daher an letzter Stelle.
     const MODELS  = [
-        'CohereLabs/aya-vision-32b',
         'Qwen/Qwen3-VL-30B-A3B-Instruct',
-        'google/gemma-3-27b-it'
+        'google/gemma-3-27b-it',
+        'CohereLabs/aya-vision-32b'
     ];
     let aiBlocked = false; // z. B. kein Guthaben – dann keine weiteren Anfragen
     let modelIndex  = 0;
