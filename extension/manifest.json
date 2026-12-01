@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "AugmentAble",
+  "version": "141.1",
+  "version_name": "141.1 (aus userscript/augmentable.user.js)",
+  "description": "AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://router.huggingface.co/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "AugmentAble – Einstellungen",
+    "default_popup": "options.html"
+  }
+}

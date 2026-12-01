@@ -17,6 +17,8 @@
     "report": "node scripts/report.mjs",
     "compare": "node scripts/compare.mjs",
     "playground": "node scripts/build-playground.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
+    "test:extension": "node scripts/test-extension.mjs",
     "smoke": "node scripts/smoke.mjs",
     "all": "npm run eval:contrast && npm run eval:semantic && npm run eval:pages && npm run report"
   },

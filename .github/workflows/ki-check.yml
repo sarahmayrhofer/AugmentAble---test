@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   ki-check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.56 unterstützt Ubuntu 26 (neues ubuntu-latest) nicht
     timeout-minutes: 20
     env:
       HF_API_KEY: ${{ secrets.HF_API_KEY }}
@@ -33,6 +33,9 @@ jobs:
         env: { SKIP_DARUS: '1' }
       - name: Echte HuggingFace-Aufrufe über den Skriptpfad
         run: npm run ai-check
+      - name: Chrome-Erweiterung mit echtem HuggingFace-Aufruf
+        if: always()
+        run: npm run test:extension
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ki-check, path: results/ }

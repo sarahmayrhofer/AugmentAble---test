@@ -42,7 +42,7 @@ permissions:
 jobs:
   smoke:
     if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.56 unterstützt Ubuntu 26 (neues ubuntu-latest) nicht
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -55,13 +55,15 @@ jobs:
         env: { SKIP_DARUS: '1' }
       - name: Testfälle + Smoke-Test (v140 und v141)
         run: npm run smoke
+      - name: Chrome-Erweiterung (alle Testfälle, KI als Mock)
+        run: npm run test:extension
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: smoke-results, path: results/ }
 
   full:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.56 unterstützt Ubuntu 26 (neues ubuntu-latest) nicht
     timeout-minutes: 300
     env:
       AI: ${{ inputs.ai && '1' || '0' }}
