@@ -155,6 +155,7 @@ async function admin(request, env, path) {
 export async function handle(request, env, fetchImpl = fetch) {
   const path = new URL(request.url).pathname;
   if (path === '/health') return json({ ok: true, backend: env.BACKEND || 'hf' });
+  if (path === '/' && request.method === 'GET') return json({ service: 'AugmentAble-Proxy', ok: true, info: 'Bildbeschreibung für die AugmentAble-Erweiterung; Nutzung nur mit Zugangscode.' });
   if (path === '/v1/chat/completions' && request.method === 'POST') return describe(request, env, fetchImpl);
   if (path.startsWith('/admin/')) return admin(request, env, path);
   return err(404, 'unbekannt');
