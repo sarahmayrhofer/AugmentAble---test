@@ -8,7 +8,8 @@
     "storage"
   ],
   "host_permissions": [
-    "https://router.huggingface.co/*"
+    "https://router.huggingface.co/*",
+    "https://augmentable-proxy.sarah-mayrhofer2.workers.dev/*"
   ],
   "background": {
     "service_worker": "background.js"

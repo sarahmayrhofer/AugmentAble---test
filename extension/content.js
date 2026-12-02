@@ -2,7 +2,7 @@
 // Quelle: userscript/augmentable.user.js (v141.2, sha256 f645dd6aa2347347a27f19786149ea32d7de0a2adfb72a7ae9671abba2c38408)
 chrome.storage.local.get(null, (store) => {
   store = store || {};
-  const PROXY = "";
+  const PROXY = "https://augmentable-proxy.sarah-mayrhofer2.workers.dev";
   const HF = 'https://router.huggingface.co';
   // Zugangscode-Modus: Code statt HF-Key, Anfragen an den Proxy (gleiches API-Format)
   const useCode = () => !!PROXY && (store.mode || 'code') === 'code';
