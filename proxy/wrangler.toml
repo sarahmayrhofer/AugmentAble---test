@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "augmentable"
-database_id = "HIER_DATABASE_ID_EINTRAGEN"
+database_id = "601dddfa-7deb-4f93-87e9-c85e5a2f00bf"
 
 [vars]
 # hf = HuggingFace-Router (Secret HF_API_KEY), azure = Azure OpenAI / AI Foundry
