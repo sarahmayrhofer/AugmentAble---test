@@ -69,6 +69,7 @@ Der Ordner [`extension/`](extension) ist AugmentAble als Chrome-Erweiterung (Man
 - [Handbewertung](studie/HANDBEWERTUNG.md) der geratenen Namen und der KI-Alt-Texte (blind, zwei Personen)
 - [Screenreader-Protokoll](studie/SCREENREADER-PROTOKOLL.md): feste Aufgaben mit NVDA/JAWS, ohne und mit AugmentAble
 - [Nutzerstudie](studie/NUTZERSTUDIE.md) mit Testpersonen über Zugangscodes
+- [Fragebogen](studie/FRAGEBOGEN.md) für Screenreader-Nutzerinnen und -Nutzer (inkl. SUS)
 
 ---
 
