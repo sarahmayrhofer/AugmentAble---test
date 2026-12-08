@@ -94,12 +94,12 @@ async function servePage(store, viewport) {
 { // Screenshot 2: Einstellungen (Popup) mit Erklärung
   const ctx = await servePage({ ai_enabled: true, mode: 'code', access_code: 'AA-DEMO-DEMO-DEMO' }, { width: 1280, height: 800 });
   const page = await ctx.newPage();
-  await page.route('https://demo.augmentable.test/frame', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="de"><body style="margin:0;height:800px;display:flex;align-items:center;justify-content:center;gap:64px;background:#0f172a;font-family:system-ui,sans-serif;color:#f8fafc">
+  await page.route('https://demo.augmentable.test/frame', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="de"><body style="margin:0;height:800px;display:flex;align-items:center;justify-content:center;gap:64px;background:#0b3d2e;font-family:system-ui,sans-serif;color:#f8fafc">
     <div style="max-width:460px">
       <div style="font-size:44px;font-weight:700;line-height:1.15;margin-bottom:20px">KI-Bildbeschreibung<br>mit einem Zugangscode</div>
-      <div style="font-size:22px;line-height:1.5;color:#e2e8f0">Kein eigenes KI-Konto nötig. Die KI ist ausgeschaltet, bis Sie sie aktivieren – alle anderen Verbesserungen laufen nur lokal im Browser.</div>
+      <div style="font-size:22px;line-height:1.5;color:#e7f9c4">Kein eigenes KI-Konto nötig. Die KI ist ausgeschaltet, bis Sie sie aktivieren – alle anderen Verbesserungen laufen nur lokal im Browser.</div>
     </div>
-    <iframe src="https://ext.augmentable.test/options.html" title="Einstellungen" style="width:420px;height:480px;border:0;border-radius:12px;background:#fff;box-shadow:0 0 0 3px #a855f7,0 20px 50px rgba(0,0,0,.5)"></iframe>
+    <iframe src="https://ext.augmentable.test/options.html" title="Einstellungen" style="width:420px;height:480px;border:0;border-radius:12px;background:#fff;box-shadow:0 0 0 3px #c6f36b,0 20px 50px rgba(0,0,0,.5)"></iframe>
   </body></html>` }));
   await page.goto('https://demo.augmentable.test/frame', { waitUntil: 'load' });
   await page.waitForTimeout(500);
@@ -109,9 +109,9 @@ async function servePage(store, viewport) {
 console.log('✓ Screenshots');
 
 // 4. Werbekachel 440×280
-await renderHtml(`<html lang="de"><body style="margin:0;width:440px;height:280px;background:#0f172a;display:flex;align-items:center;gap:22px;padding:0 30px;box-sizing:border-box;font-family:system-ui,sans-serif;color:#f8fafc">
-  <div style="width:110px;height:110px;flex:none">${ICON_SVG.replace(/width="128" height="128"/, 'width="110" height="110"')}</div>
-  <div><div style="font-size:34px;font-weight:700;color:#d8b4fe">AugmentAble</div>
+await renderHtml(`<html lang="de"><body style="margin:0;width:440px;height:280px;background:#0b3d2e;display:flex;align-items:center;gap:22px;padding:0 30px;box-sizing:border-box;font-family:system-ui,sans-serif;color:#f8fafc">
+  <div style="width:110px;height:110px;flex:none">${ICON_SVG.replace(/width="128" height="128"/, 'width="110" height="110"').replace('#0b3d2e', '#14201b')}</div>
+  <div><div style="font-size:34px;font-weight:700;color:#c6f36b">AugmentAble</div>
   <div style="font-size:17px;line-height:1.4;margin-top:8px">Webseiten zugänglicher machen – mit KI-Bildbeschreibung</div></div>
 </body></html>`, 440, 280, path.join(OUT, 'promo-440x280.png'));
 console.log('✓ Werbekachel');

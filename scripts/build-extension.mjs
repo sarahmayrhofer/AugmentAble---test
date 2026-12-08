@@ -137,24 +137,26 @@ writeFileSync(path.join(OUT, 'options.html'), `<!doctype html>
 <meta charset="utf-8">
 <title>AugmentAble – Einstellungen</title>
 <style>
-  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; min-width: 340px; max-width: 460px; color: #111; background: #fff; }
-  h1 { font-size: 18px; margin: 0 0 4px; }
-  p.v { margin: 0 0 16px; color: #444; font-size: 13px; }
-  fieldset { border: 1px solid #767676; border-radius: 4px; margin: 14px 0 0; padding: 8px 12px 12px; }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 16px; min-width: 340px; max-width: 460px; color: #14201b; background: #fbfaf6; }
+  h1 { font-size: 18px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; } h1 svg { flex: none; }
+  p.v { margin: 0 0 16px; color: #44524b; font-size: 13px; }
+  fieldset { border: 1px solid #6b7770; border-radius: 10px; margin: 14px 0 0; padding: 8px 12px 12px; }
   legend { font-weight: 600; padding: 0 4px; }
   label.f { display: block; font-weight: 600; margin: 10px 0 4px; }
-  input[type=password], input[type=text] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #555; border-radius: 4px; }
+  input[type=password], input[type=text] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #6b7770; border-radius: 8px; background: #fff; }
   .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
-  button { font: inherit; padding: 6px 14px; margin-top: 16px; border: 0; border-radius: 4px; background: #0b57d0; color: #fff; cursor: pointer; }
-  button:focus-visible, input:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
-  #status { margin-top: 10px; min-height: 1.5em; color: #0a5c2b; }
-  small { color: #444; display: block; }
+  button { font: inherit; font-weight: 600; padding: 8px 18px; margin-top: 16px; border: 0; border-radius: 999px; background: #0b3d2e; color: #fff; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1a56db; outline-offset: 2px; }
+  #status { margin-top: 10px; min-height: 1.5em; color: #0b3d2e; font-weight: 600; }
+  small { color: #44524b; display: block; }
+  a { color: #0b3d2e; }
   [hidden] { display: none !important; }
+  input[type=checkbox], input[type=radio] { accent-color: #0b3d2e; width: 16px; height: 16px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>♿ AugmentAble</h1>
+  <h1><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false" style="flex:none"><rect width="32" height="32" rx="8" fill="#0b3d2e"/><circle cx="16" cy="8.5" r="3" fill="#c6f36b"/><path d="M7 13.5h18M16 13.5v6m0 0-5 7m5-7 5 7" stroke="#c6f36b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>AugmentAble</h1>
   <p class="v">Version ${version}</p>
   <div class="row"><input type="checkbox" id="ai"><label for="ai">KI-Bildbeschreibung einschalten</label></div>
   <fieldset id="modes"${PROXY ? '' : ' hidden'}>

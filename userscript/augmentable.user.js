@@ -41,6 +41,7 @@
  *      v141.2: Reihenfolge nach KI-Check 2026-12 (Qwen3-VL zuerst, aya-vision zuletzt).
  *  K10 Panel: Farben mit AAA-Kontrast, Landmark (aside mit Namen), scrollbare Bereiche fokussierbar.
  *      v141.3: Panel verschiebbar (Maus/Touch am Kopf, Tastatur am Griff ⠿, Pos1 = zurück), Position gespeichert.
+ *      v141.3: Farben und Logo wie augmentable.eu (Dunkelgrün/Hellgrün), weiterhin AAA-Kontrast.
  */
 
 (function() {
@@ -115,8 +116,8 @@
         s.textContent = `
             [data-ai-done="done"], [data-a11y-aria="1"], [data-a11y-form="1"], [data-a11y-contrast="1"],
             [data-a11y-heading], [data-a11y-label] {
-                outline: 6px solid #a855f7 !important; outline-offset: 4px !important;
-                box-shadow: 0 0 0 9px rgba(168,85,247,0.30), 0 0 16px 4px rgba(168,85,247,0.45) !important;
+                outline: 6px solid #0b3d2e !important; outline-offset: 4px !important;
+                box-shadow: 0 0 0 9px rgba(198,243,107,0.75), 0 0 16px 4px rgba(11,61,46,0.45) !important;
             }
             .ai-overlay { display: block !important; }
         `;
@@ -160,23 +161,23 @@
         panel.setAttribute('aria-label', 'AugmentAble');
         panel.style.cssText = `
             position:fixed; bottom:15px; right:15px; z-index:2147483647;
-            background:#0f172a; color:#f8fafc; font:11px/1.5 sans-serif;
-            padding:12px; border-radius:12px; border:1px solid #a855f7;
+            background:#0b3d2e; color:#ffffff; font:11px/1.5 sans-serif;
+            padding:12px; border-radius:14px; border:2px solid #c6f36b;
             box-shadow:0 10px 25px rgba(0,0,0,0.6); min-width:240px;
         `;
         panel.innerHTML = `
-            <div id="a11y-head" style="font-weight:bold;color:#d8b4fe;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none;user-select:none;">
+            <div id="a11y-head" style="font-weight:bold;color:#c6f36b;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none;user-select:none;">
                 <span style="display:flex;gap:6px;align-items:center;">
                     <button id="a11y-move" aria-label="Panel verschieben: Pfeiltasten bewegen, mit Umschalt größere Schritte, Pos1 setzt zurück" title="Ziehen zum Verschieben · Doppelklick: zurück nach unten rechts" style="background:none;border:none;color:#e2e8f0;cursor:move;font-size:14px;padding:0 2px;line-height:1;">⠿</button>
-                    <span>♿ AugmentAble</span>
+                    <svg viewBox="0 0 32 32" width="16" height="16" aria-hidden="true" focusable="false" style="flex:none"><rect width="32" height="32" rx="8" fill="#14201b"/><circle cx="16" cy="8.5" r="3" fill="#c6f36b"/><path d="M7 13.5h18M16 13.5v6m0 0-5 7m5-7 5 7" stroke="#c6f36b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>AugmentAble</span>
                 </span>
                 <div style="display:flex;gap:6px;align-items:center;">
-                    <span id="a11y-badge" style="background:#3b1a6b;color:#f3e8ff;padding:1px 7px;border-radius:10px;font-size:10px;">0 fixes</span>
+                    <span id="a11y-badge" style="background:#c6f36b;color:#0b3d2e;padding:1px 7px;border-radius:10px;font-size:10px;">0 fixes</span>
                     <button id="a11y-collapse" aria-label="Panel einklappen" aria-expanded="true" style="background:none;border:none;color:#e2e8f0;cursor:pointer;font-size:14px;padding:0;">−</button>
                 </div>
             </div>
             <div id="a11y-body">
-                <div id="a11y-log" role="log" aria-label="Protokoll" tabindex="0" style="max-height:110px;overflow-y:auto;font-size:10px;margin-bottom:8px;border-bottom:1px solid #1e293b;padding-bottom:6px;"></div>
+                <div id="a11y-log" role="log" aria-label="Protokoll" tabindex="0" style="max-height:110px;overflow-y:auto;font-size:10px;margin-bottom:8px;border-bottom:1px solid #1f5443;padding-bottom:6px;"></div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px;font-size:10px;">
                     <span>🖼 alt: <b id="s-img">0</b></span>
                     <span>🏷 aria: <b id="s-aria">0</b></span>
@@ -188,11 +189,11 @@
                 </div>
                 <button id="a11y-toggle-btn" aria-pressed="false" style="
                     width:100%;padding:6px 0;border-radius:8px;border:none;cursor:pointer;
-                    background:#3b1a6b;color:#fff;font-weight:bold;font-size:11px;margin-bottom:4px;
+                    background:#c6f36b;color:#0b3d2e;font-weight:bold;font-size:11px;margin-bottom:4px;
                 ">⚪ Outlines OFF</button>
                 <button id="a11y-ai-btn" aria-pressed="${AI_ENABLED}" style="
                     width:100%;padding:6px 0;border-radius:8px;border:none;cursor:pointer;
-                    background:#1e3a5f;color:#fff;font-weight:bold;font-size:11px;
+                    background:#14201b;color:#fff;font-weight:bold;font-size:11px;box-shadow:inset 0 0 0 1px #c6f36b;
                 ">${AI_ENABLED ? '🤖 KI-Bildbeschreibung: an' : '🤖 KI-Bildbeschreibung: aus'}</button>
                 <div id="a11y-issues" role="log" aria-label="Gefundene Probleme" tabindex="0" style="margin-top:8px;max-height:90px;overflow-y:auto;
                     font-size:10px;color:#fecaca;display:none;"></div>
@@ -271,7 +272,7 @@
         const el = document.getElementById('a11y-log');
         if (!el) return;
         const line = document.createElement('div');
-        line.style.cssText = `color:${color||'#cbd5e1'};padding:1px 0;border-bottom:1px solid #1e293b;`;
+        line.style.cssText = `color:${color||'#cbd5e1'};padding:1px 0;border-bottom:1px solid #1f5443;`;
         line.textContent = msg;
         el.insertBefore(line, el.firstChild);
         while (el.children.length > 40) el.removeChild(el.lastChild);
@@ -294,7 +295,7 @@
         if (!box) return;
         box.style.display = 'block';
         const line = document.createElement('div');
-        line.style.cssText = 'border-bottom:1px solid #1e293b;padding:2px 0;';
+        line.style.cssText = 'border-bottom:1px solid #1f5443;padding:2px 0;';
         line.textContent = msg;
         box.appendChild(line);
     }
@@ -458,7 +459,7 @@
                 updateStat('labels', 1);
             }
         });
-        if (fixed > 0) { updateStat('forms', fixed); log(`📋 ${fixed} form labels added`, '#d8b4fe'); }
+        if (fixed > 0) { updateStat('forms', fixed); log(`📋 ${fixed} form labels added`, '#c6f36b'); }
     }
 
     // ─── SPRACHE (K7) ────────────────────────────────────────────────────────────────────────
@@ -494,7 +495,7 @@
             if (lang) {
                 document.documentElement.setAttribute('lang', lang);
                 document.documentElement.setAttribute('data-a11y-lang', 'erkannt');
-                fixed++; log(`🌐 lang="${lang}" gesetzt (erkannt)`, '#ddd6fe');
+                fixed++; log(`🌐 lang="${lang}" gesetzt (erkannt)`, '#e7f9c4');
             } else {
                 logIssue('🌐 Seite ohne lang – Sprache nicht sicher erkennbar, nichts gesetzt');
             }
@@ -513,20 +514,20 @@
                 skip.addEventListener('focus', () => skip.style.top = '0');
                 skip.addEventListener('blur',  () => skip.style.top = '-40px');
                 document.body.insertBefore(skip, document.body.firstChild);
-                fixed++; log('⏭ Skip-to-content added', '#ddd6fe');
+                fixed++; log('⏭ Skip-to-content added', '#e7f9c4');
             }
         }
         if (!document.getElementById('a11y-focus-style')) {
             const style = document.createElement('style');
             style.id = 'a11y-focus-style';
             style.textContent = `
-                *:focus-visible { outline: 3px solid #a855f7 !important; outline-offset: 2px !important; }
+                *:focus-visible { outline: 3px solid #1a56db !important; outline-offset: 2px !important; }
                 @media (prefers-reduced-motion: reduce) {
                     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
                 }
             `;
             document.head.appendChild(style);
-            fixed++; log('🔵 Focus indicators set', '#ddd6fe');
+            fixed++; log('🔵 Focus indicators set', '#e7f9c4');
         }
         // nav-Namen nur, wenn es mehrere unbenannte nav gibt (landmark-unique)
         const navs = Array.prototype.filter.call(document.querySelectorAll('nav'), n => !isInPanel(n) && !hasAccessibleName(n) && !n.getAttribute('data-a11y-misc'));
@@ -635,7 +636,7 @@
                         img.setAttribute('data-ai-model', model);
                         showOverlay(img, '🤖 ' + desc);
                         updateStat('altText', 1);
-                        log('🖼 ' + desc.substring(0,55) + '…', '#7ec8e3');
+                        log('🖼 ' + desc.substring(0,55) + '…', '#bae6fd');
                     } else if (res.status === 401 || res.status === 402 || res.status === 403) {
                         // Konto-Problem: weitere Modelle helfen nicht, nichts mehr senden
                         aiBlocked = true;

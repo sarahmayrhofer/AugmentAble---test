@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <!-- AugmentAble-Icon: dunkles Panel-Blau, violetter Rand (wie das Panel), weißes „A“ -->
-  <rect x="4" y="4" width="120" height="120" rx="26" fill="#0f172a" stroke="#a855f7" stroke-width="8"/>
-  <path fill="#ffffff" fill-rule="evenodd"
-        d="M64 22 L101 106 H81 L74 88 H54 L47 106 H27 Z M58.5 73 H69.5 L64 58 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128">
+  <!-- AugmentAble-Logo wie https://augmentable.eu/favicon.svg -->
+  <rect width="32" height="32" rx="8" fill="#0b3d2e"/>
+  <circle cx="16" cy="8.5" r="3" fill="#c6f36b"/>
+  <path d="M7 13.5h18M16 13.5v6m0 0-5 7m5-7 5 7" stroke="#c6f36b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>
