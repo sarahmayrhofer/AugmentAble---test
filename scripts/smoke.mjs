@@ -44,6 +44,8 @@ for (const script of ['original', 'fixed']) {
   const ks = p.pages.find((x) => x.file === 'kitchen-sink.html');
   eq(`${script}: überschriebene Namen`, ks.overwritten.map((o) => o.cause).sort(), exp.fixture_overwritten);
   eq(`${script}: lang auf deutscher Seite`, ks.langAfter, exp.fixture_lang);
+  // Testumgebung darf auf keiner Seite abbrechen (früher: title an SVG/form → 'startsWith'-Absturz)
+  eq(`${script}: Seiten-Evaluation ohne Abbruch`, p.pages.filter((x) => x.failed).map((x) => x.file + ': ' + x.failed), []);
 }
 run('node scripts/compare.mjs');
 

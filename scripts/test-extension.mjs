@@ -5,9 +5,12 @@
 //   E3  KI-Pfad Ende-zu-Ende mit Mock-Antwort (Content-Script → Service Worker → HuggingFace-URL)
 //   E4  Echter HuggingFace-Aufruf, nur wenn HF_API_KEY gesetzt ist:
 //       200 → Alt-Text kommt an; 401/402/403 → Panel meldet „KI pausiert“, keine weiteren Anfragen
+//   E6  Ende-zu-Ende über den echten Proxy, nur wenn AA_E2E_CODE gesetzt ist (eigener Test-Zugangscode):
+//       Content-Script → Service Worker → Proxy (Cloudflare) → Modell → Alt-Text; dazu falscher Code → 401
 //
 //   npm run test:extension                    (SCRIPT=original für v140)
 //   HF_API_KEY=hf_… npm run test:extension    (mit echtem KI-Aufruf)
+//   AA_E2E_CODE=AA-… npm run test:extension   (mit echtem Proxy)
 import { appendFileSync, mkdirSync, writeFileSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -25,6 +28,8 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'best-
 const which = process.env.SCRIPT || 'fixed';
 const EXT = path.join(ROOT, 'results', 'extension-test', which);
 const TEST_PROXY = 'https://proxy.augmentable.test'; // Test-Adresse; Anfragen dorthin beantwortet der Mock
+// Für E6 leitet der Service Worker Anfragen an TEST_PROXY an den echten Proxy weiter
+const REAL_PROXY = process.env.PROXY_URL_E2E || JSON.parse(readFileSync(path.join(ROOT, 'proxy', 'config.json'), 'utf8')).url;
 execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-extension.mjs')], { env: { ...process.env, SCRIPT: which, EXT_OUT: path.relative(ROOT, EXT), PROXY_URL: TEST_PROXY }, stdio: 'inherit' });
 
 function png(w, h) {
@@ -81,7 +86,7 @@ const setStore = (obj) => swEval(async (o) => { await chrome.storage.local.clear
 // (der Listener in background.js ruft das globale fetch bei jeder Anfrage neu auf).
 let hfMode = 'mock';
 let hfLog = [];
-const armSw = (mode) => swEval((mode) => {
+const armSw = (mode) => swEval(([mode, realProxy, testProxy]) => {
   if (!self.__hf) {
     const orig = self.fetch.bind(self);
     self.__hf = { mode, log: [] };
@@ -97,7 +102,10 @@ const armSw = (mode) => swEval((mode) => {
         const content = (prompt || '').includes('MOCK_OPTIONS') ? 'Here are a few alt text options for the image, keeping in mind the context:\n\n**Option 1 (Concise):** Red trail running shoe, side view.\n\n**Option 2 (Detailed):** A bright red trail running shoe with a grippy black sole, shown from the side.' : 'MOCK description of the image';
         return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
-      const r = await orig(url, opts);
+      // Modus 'proxy': Test-Adresse → echter Proxy (E6)
+      const target = self.__hf.mode === 'proxy' && u.startsWith(testProxy) ? realProxy + u.slice(testProxy.length) : url;
+      entry.target = String(target);
+      const r = await orig(target, opts);
       entry.status = r.status;
       entry.body = (await r.clone().text()).slice(0, 300);
       return r;
@@ -105,7 +113,7 @@ const armSw = (mode) => swEval((mode) => {
   }
   self.__hf.mode = mode;
   self.__hf.log = [];
-}, mode);
+}, [mode, REAL_PROXY, TEST_PROXY]);
 const readSwLog = async () => (hfLog = await swEval(() => (self.__hf ? self.__hf.log : [])));
 // Testseiten unter https://testfall.test/ ausliefern
 let currentHtml = '';
@@ -248,6 +256,39 @@ if (process.env.HF_API_KEY) {
   console.log('– e4-ki-echt übersprungen (HF_API_KEY nicht gesetzt)');
 }
 
+// ─── E6 Ende-zu-Ende über den echten Proxy ─────────────────────────────────
+let e2e = null;
+if (process.env.AA_E2E_CODE) {
+  const runE6 = async (code) => {
+    await setStore({ ai_enabled: true, mode: 'code', access_code: code });
+    await armSw('proxy');
+    currentHtml = KI_HTML;
+    const page = await context.newPage();
+    await page.goto('https://testfall.test/e6-proxy-' + Date.now() + '/', { waitUntil: 'load' });
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60000 && !(await page.evaluate(() => { const i = document.getElementById('t'); return !!i.getAttribute('data-ai-done') || /pausiert|Zugangscode/i.test((document.getElementById('a11y-panel') || {}).textContent || ''); }))) await page.waitForTimeout(500);
+    await readSwLog();
+    const st = await page.evaluate(() => ({ alt: document.getElementById('t').getAttribute('alt'), model: document.getElementById('t').getAttribute('data-ai-model'), panel: (document.getElementById('a11y-panel') || {}).textContent || '' }));
+    await page.close();
+    return { ...st, calls: hfLog.map((l) => ({ target: l.target, status: l.status, body: l.status === 200 ? undefined : l.body })) };
+  };
+  const ok = await runE6(process.env.AA_E2E_CODE.trim().toUpperCase());
+  const first = ok.calls[0] || {};
+  const hosts = ok.calls.every((c) => (c.target || '').startsWith(REAL_PROXY));
+  record('e6a-proxy-echt', 'Ende-zu-Ende: Erweiterung → echter Proxy → Modell → Alt-Text', {
+    pass: !!ok.alt && first.status === 200 && hosts,
+    detail: ok.alt ? `✅ ${ok.model || '?'}: "${ok.alt}" (HTTP ${first.status}, ${ok.calls.length} Anfrage(n))` : `kein Alt-Text; Antworten: ${ok.calls.map((c) => c.status + (c.body ? ' ' + c.body.slice(0, 120) : '')).join(', ') || 'keine'}`,
+  });
+  const bad = await runE6('AA-FALSCH-0000-0000');
+  record('e6b-proxy-falscher-code', 'Echter Proxy lehnt falschen Zugangscode ab (401), Bild bleibt ohne erfundenen Alt-Text', {
+    pass: bad.calls.length >= 1 && bad.calls[0].status === 401 && !bad.alt,
+    detail: `HTTP ${(bad.calls[0] || {}).status}, Anfragen ${bad.calls.length}, alt=${JSON.stringify(bad.alt)}`,
+  });
+  e2e = { proxy: REAL_PROXY, ok: { alt: ok.alt, model: ok.model, calls: ok.calls }, bad: { calls: bad.calls } };
+} else {
+  console.log('– e6-proxy übersprungen (AA_E2E_CODE nicht gesetzt)');
+}
+
 await context.close();
 rmSync(profile, { recursive: true, force: true });
 
@@ -258,6 +299,7 @@ const md = [
   '',
   `Die aus dem Userscript gebaute Erweiterung wurde als echte Erweiterung in Chromium geladen. Bestanden: **${n}/${results.length}**.`,
   real ? '' : '\n_Echter KI-Aufruf übersprungen (HF_API_KEY nicht gesetzt)._',
+  e2e ? '' : '\n_Ende-zu-Ende über den echten Proxy übersprungen (AA_E2E_CODE nicht gesetzt)._',
   '',
   '| Test | Beschreibung | Ergebnis | Detail |',
   '| --- | --- | :---: | --- |',
@@ -267,7 +309,7 @@ const md = [
 const out = path.join(ROOT, 'results');
 mkdirSync(out, { recursive: true });
 writeFileSync(path.join(out, `extension-${which}.md`), md);
-writeFileSync(path.join(out, `extension-${which}.json`), JSON.stringify({ results, real }, null, 1));
+writeFileSync(path.join(out, `extension-${which}.json`), JSON.stringify({ results, real, e2e }, null, 1));
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
 console.log(`\nErweiterung: ${n}/${results.length} bestanden → results/extension-${which}.md`);
 if (n < results.length) process.exitCode = 1;

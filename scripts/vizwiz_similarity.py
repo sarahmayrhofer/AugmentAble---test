@@ -58,6 +58,18 @@ def m(k, rs):
     v = [r[k] for r in rs if r.get(k) is not None]
     return round(statistics.mean(v), 3) if v else None
 
+def ci(vals, B=2000, seed=7):
+    """95-%-Bootstrap-Konfidenzintervall des Mittelwerts (Perzentil-Methode)."""
+    vals = [v for v in vals if v is not None]
+    if len(vals) < 2:
+        return None
+    rng = random.Random(seed)
+    means = sorted(statistics.mean(rng.choices(vals, k=len(vals))) for _ in range(B))
+    return [round(means[int(0.025 * B)], 3), round(means[int(0.975 * B) - 1], 3)]
+
+# gepaart je Bild: KI-Ähnlichkeit minus menschliche Obergrenze (> 0 = KI näher an den Menschen als diese untereinander)
+diff = [r["sim_mean"] - r["human_ceiling"] for r in ok if r.get("sim_mean") is not None]
+
 summary = {
     "metric": METRIC, "n": len(rows), "beschrieben": len(ok),
     "sim_mean": m("sim_mean", ok), "sim_max": m("sim_max", ok), "human_ceiling": m("human_ceiling", rows),
@@ -67,6 +79,15 @@ summary = {
     "laenge_median": statistics.median([r["len"] for r in ok]) if ok else None,
     "ueber_125_zeichen": sum(1 for r in ok if r["len"] > 125),
     "beginnt_mit_image_of": sum(1 for r in ok if re.match(r"^(an? )?(image|picture|photo) of", r["alt"], re.I)),
+    "ci95": {
+        "sim_mean": ci([r.get("sim_mean") for r in ok]),
+        "sim_max": ci([r.get("sim_max") for r in ok]),
+        "human_ceiling": ci([r["human_ceiling"] for r in rows]),
+        "stability": ci([r.get("stability") for r in ok]),
+        "ki_minus_mensch": ci(diff),
+        "methode": "Bootstrap, 2000 Ziehungen, Perzentil, Seed 7",
+    },
+    "ki_minus_mensch": round(statistics.mean(diff), 3) if diff else None,
     "modelle": {k: sum(1 for r in ok if r["model"] == k) for k in {r["model"] for r in ok}},
 }
 (RES / "vizwiz_summary.json").write_text(json.dumps({"summary": summary, "items": rows}, indent=1, ensure_ascii=False))

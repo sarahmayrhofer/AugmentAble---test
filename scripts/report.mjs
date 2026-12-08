@@ -162,13 +162,14 @@ const viz = load('vizwiz_summary.json');
 if (viz) {
   const s = viz.summary;
   Object.assign(K, { viz_sim: s.sim_mean, viz_ceiling: s.human_ceiling, viz_beschrieben: `${s.beschrieben}/${s.n}`, viz_deutsch: `${s.de_deutsch}/${s.de_n}`, viz_stabil: s.stability });
-  p(`**VizWiz-Captions** (Fotos blinder Menschen, je 5 menschliche Beschreibungen; Stichprobe n = ${s.n}, Metrik ${s.metric}):`);
+  p(`**VizWiz-Captions** (Fotos blinder Menschen, je 5 menschliche Beschreibungen; Stichprobe n = ${s.n}, Metrik ${s.metric}; in eckigen Klammern 95-%-Bootstrap-Intervall):`);
   p();
   table(['Kennzahl', 'Wert', 'Einordnung'], [
     ['beschrieben', `${s.beschrieben}/${s.n}`, 'Rest: Fehler/keine Antwort'],
-    ['Ähnlichkeit KI ↔ Menschen (Mittel)', fmt(s.sim_mean), `Obergrenze Mensch ↔ Mensch: **${fmt(s.human_ceiling)}**`],
-    ['Ähnlichkeit KI ↔ bester menschlicher Text', fmt(s.sim_max), ''],
-    ['Stabilität (Lauf 1 ↔ Lauf 2)', fmt(s.stability), `n = ${s.n_stability}; 1,0 = identisch`],
+    ['Ähnlichkeit KI ↔ Menschen (Mittel)', fmt(s.sim_mean, 3) + ci('sim_mean'), `Obergrenze Mensch ↔ Mensch: **${fmt(s.human_ceiling, 3)}**${ci('human_ceiling')}`],
+    ...(s.ki_minus_mensch != null ? [['Differenz KI − Mensch (gepaart je Bild)', fmt(s.ki_minus_mensch, 3) + ci('ki_minus_mensch'), 'Intervall enthält 0 → kein nachweisbarer Unterschied']] : []),
+    ['Ähnlichkeit KI ↔ bester menschlicher Text', fmt(s.sim_max, 3) + ci('sim_max'), ''],
+    ['Stabilität (Lauf 1 ↔ Lauf 2)', fmt(s.stability, 3) + ci('stability'), `n = ${s.n_stability}; 1,0 = identisch`],
     ['deutsche Seite → deutscher Alt-Text', `${s.de_deutsch}/${s.de_n}`, `englisch: ${s.de_englisch}`],
     ['Länge (Median, Zeichen)', s.laenge_median, `über 125 Zeichen: ${s.ueber_125_zeichen}`],
     ['beginnt mit „Image of …“', s.beginnt_mit_image_of, 'für Screenreader redundant'],

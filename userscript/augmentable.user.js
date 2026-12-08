@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.4
+// @version      141.5
 // @description  AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer
 // @author       AugmentAble
 // @match        *://*/*
@@ -43,6 +43,7 @@
  *      v141.3: Panel verschiebbar (Maus/Touch am Kopf, Tastatur am Griff ⠿, Pos1 = zurück), Position gespeichert.
  *      v141.3: Farben und Logo wie augmentable.eu (Dunkelgrün/Hellgrün), weiterhin AAA-Kontrast.
  *      v141.4: KI-Antworten mit mehreren Vorschlägen ("Here are … Option 1: …") werden auf einen Alt-Text gekürzt.
+ *      v141.5: Kontrast – Hintergrund wie gezeichnet (auch aus Geschwister-Elementen, z. B. Cookie-Dialoge), nicht nur aus der Elternkette.
  */
 
 (function() {
@@ -321,8 +322,34 @@
     const blend = (top, alpha, below) => top.map((v, i) => Math.round(v * alpha + below[i] * (1 - alpha)));
 
     // Effektiver Hintergrund wie axe: Elternkette hoch, Transparenz mischen; Bild → unbekannt (null)
+    // v141.5: Liegt das Element im sichtbaren Bereich, zählt der tatsächlich darunter gezeichnete
+    // Stapel (elementsFromPoint), nicht nur die Elternkette. Sonst wird ein Hintergrund in einem
+    // Geschwister-Element übersehen (z. B. Google-Cookie-Dialog: <div class="fc-button-background">
+    // neben dem Text) und weißer Text auf blauem Knopf grau gefärbt (Evaluation 1.12.: 26 von 71 neuen AA-Meldungen).
+    function stackBelow(el) {
+        if (!document.elementsFromPoint) return null;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return null;
+        const x = r.left + Math.min(r.width / 2, 8), y = r.top + r.height / 2;
+        if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return null;
+        const stack = document.elementsFromPoint(x, y).filter(n => !isInPanel(n));
+        const i = stack.indexOf(el);
+        return i >= 0 ? stack.slice(i) : null;
+    }
     function effectiveBackground(el) {
         const layers = [];
+        const stack = stackBelow(el);
+        if (stack) {
+            for (const n of stack) {
+                const s = window.getComputedStyle(n);
+                if (s.backgroundImage && s.backgroundImage !== 'none') return null;
+                const c = parseRGBA(s.backgroundColor);
+                if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; }
+            }
+            let bg = [255, 255, 255];
+            for (let i = layers.length - 1; i >= 0; i--) bg = blend(layers[i].slice(0, 3), layers[i][3], bg);
+            return bg;
+        }
         for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
             const s = window.getComputedStyle(n);
             if (s.backgroundImage && s.backgroundImage !== 'none') return null;

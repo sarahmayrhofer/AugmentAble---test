@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 20
     env:
       HF_API_KEY: ${{ secrets.HF_API_KEY }}
+      # eigener Test-Zugangscode: Ende-zu-Ende über den echten Proxy (Test e6)
+      AA_E2E_CODE: ${{ secrets.AA_E2E_CODE }}
       SCRIPT: ${{ inputs.script }}
       AI_WAIT_MS: '90000'
     steps:
@@ -33,7 +35,7 @@ jobs:
         env: { SKIP_DARUS: '1' }
       - name: Echte HuggingFace-Aufrufe über den Skriptpfad
         run: npm run ai-check
-      - name: Chrome-Erweiterung mit echtem HuggingFace-Aufruf
+      - name: Chrome-Erweiterung mit echtem HuggingFace-Aufruf und echtem Proxy
         if: always()
         run: npm run test:extension
       - uses: actions/upload-artifact@v4

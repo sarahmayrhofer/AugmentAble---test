@@ -68,7 +68,8 @@ const ANALYZE = () => {
     if (el.tagName === 'A') {
       const img = el.querySelector('img[alt]');
       if (img) return img.alt.trim() ? 'Bild-alt' : 'leeres Bild-alt';
-      if (el.title && al === el.title.substring(0, 80)) return 'title-Attribut';
+      const ti = el.getAttribute('title') || '';
+      if (ti && al === ti.substring(0, 80)) return 'title-Attribut';
       if (al === 'Link') return 'Literal';
       return 'URL';
     }
@@ -120,11 +121,13 @@ const ANALYZE = () => {
   // title-Attribute mit Warntext
   const warnTitles = [];
   for (const el of document.querySelectorAll('[title]')) {
-    if (el.closest('#a11y-panel') || !el.title.startsWith('⚠')) continue;
+    // getAttribute statt .title: bei SVG ist .title undefined, bei <form> mit Feld name=title ein Element
+    const ti = el.getAttribute('title') || '';
+    if (el.closest('#a11y-panel') || !ti.startsWith('⚠')) continue;
     const t0 = el.getAttribute('data-eval-title0');
     const nm = accName(el) || '';
-    warnTitles.push({ tag: el.tagName.toLowerCase(), hadTitle: t0 != null && t0 !== '\u0000' && t0 !== '', overwroteTitle: t0 != null && t0 !== '\u0000' && t0 !== '' && t0 !== el.title,
-      isName: nm.startsWith('⚠'), title: el.title.slice(0, 80) });
+    warnTitles.push({ tag: el.tagName.toLowerCase(), hadTitle: t0 != null && t0 !== '\u0000' && t0 !== '', overwroteTitle: t0 != null && t0 !== '\u0000' && t0 !== '' && t0 !== ti,
+      isName: nm.startsWith('⚠'), title: ti.slice(0, 80) });
   }
 
   const svgs = [...document.querySelectorAll('svg[data-a11y-aria]')].filter((s) => !s.closest('#a11y-panel'));

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AugmentAble",
-  "version": "141.4",
-  "version_name": "141.4",
+  "version": "141.5",
+  "version_name": "141.5",
   "description": "Macht Webseiten zugänglicher: Kontrast, fehlende Beschriftungen, Landmarks, Überschriften – optional KI-Bildbeschreibung.",
   "icons": {
     "16": "icons/icon-16.png",

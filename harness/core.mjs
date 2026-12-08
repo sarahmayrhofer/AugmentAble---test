@@ -44,8 +44,15 @@ export const USERSCRIPT_VERSION = (USERSCRIPT_RAW.match(/@version\s+(\S+)/) || [
 const AXE_SRC = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 export const AXE_VERSION = require('axe-core/package.json').version;
 
+// AI_MODELS=a,b,c ersetzt die Modellliste des Skripts (z. B. um Ersatzmodelle auf VizWiz zu vergleichen)
 export function loadScript(name) {
-  const raw = readFileSync(SCRIPTS[name], 'utf8');
+  let raw = readFileSync(SCRIPTS[name], 'utf8');
+  if (process.env.AI_MODELS) {
+    const list = process.env.AI_MODELS.split(',').map((m) => m.trim()).filter(Boolean);
+    const before = raw;
+    raw = raw.replace(/const MODELS\s*=\s*\[[\s\S]*?\];/, `const MODELS = [${list.map((m) => `'${m}'`).join(', ')}];`);
+    if (raw === before) throw new Error('MODELS-Liste im Skript nicht gefunden');
+  }
   return { raw, version: (raw.match(/@version\s+(\S+)/) || [])[1], sha256: createHash('sha256').update(raw).digest('hex') };
 }
 

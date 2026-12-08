@@ -1,0 +1,61 @@
+name: Modellvergleich
+
+# Vergleicht mehrere Bildmodelle auf derselben VizWiz-Stichprobe (Ähnlichkeit zu menschlichen
+# Beschreibungen mit 95-%-Intervall, Sprache, Format). Grundlage für die Ersatzmodell-Liste.
+# Voraussetzung: Secret HF_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Modelle, durch Komma getrennt'
+        type: string
+        default: 'Qwen/Qwen3-VL-30B-A3B-Instruct,google/gemma-3-27b-it,google/gemma-4-26B-A4B-it,moonshotai/Kimi-K3.1-Pro'
+      vizwiz_n:
+        description: 'Anzahl VizWiz-Bilder'
+        type: string
+        default: '100'
+
+permissions:
+  contents: read
+
+jobs:
+  vergleich:
+    runs-on: ubuntu-24.04  # Playwright 1.56 unterstützt Ubuntu 26 (neues ubuntu-latest) nicht
+    timeout-minutes: 240
+    env:
+      HF_API_KEY: ${{ secrets.HF_API_KEY }}
+      SCRIPT: fixed
+      VIZWIZ_N: ${{ inputs.vizwiz_n }}
+      VIZWIZ_REPEAT: '0'
+      CONCURRENCY: '4'
+      AI_NO_CACHE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: SBERT
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install sentence-transformers==3.3.1
+      - uses: actions/cache@v4
+        with: { path: data/vizwiz, key: data-vizwiz-v1 }
+      - run: npm run fetch:vizwiz
+      - name: Je Modell auswerten
+        run: |
+          mkdir -p results/modelle
+          IFS=',' read -ra MS <<< "${{ inputs.models }}"
+          for M in "${MS[@]}"; do
+            echo "::group::$M"
+            # nur dieses eine Modell, keine Ersatzkette – sonst würde ein Ausfall verdeckt
+            AI_MODELS="$M" npm run eval:vizwiz || echo "::warning::$M fehlgeschlagen"
+            [ -f results/fixed/vizwiz_summary.json ] && mv results/fixed/vizwiz_summary.json "results/modelle/${M//\//__}.json"
+            echo "::endgroup::"
+          done
+      - run: node scripts/compare-models.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: modellvergleich-${{ github.run_number }}, path: results/modelle/ }

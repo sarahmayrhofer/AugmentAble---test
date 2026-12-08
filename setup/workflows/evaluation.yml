@@ -21,6 +21,10 @@ on:
         description: 'KI: Anzahl VizWiz-Bilder (nur mit ai)'
         type: string
         default: '100'
+      vizwiz_repeat:
+        description: 'KI: wie viele Bilder ein zweites Mal ohne Cache (Stabilität)'
+        type: string
+        default: '20'
       network:
         description: 'offline = nur gespeichertes HTML (reproduzierbar); live = CSS/Bilder aus dem Netz nachladen'
         type: choice
@@ -72,6 +76,7 @@ jobs:
       NETWORK: ${{ inputs.network }}
       LIMIT: ${{ inputs.limit }}
       VIZWIZ_N: ${{ inputs.vizwiz_n }}
+      VIZWIZ_REPEAT: ${{ inputs.vizwiz_repeat }}
       HF_API_KEY: ${{ inputs.ai && secrets.HF_API_KEY || '' }}
       CONCURRENCY: '4'
     steps:

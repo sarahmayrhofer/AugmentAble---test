@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><title>Title attributes</title></head><body><main><h1>Harness: title on SVG and form</h1>
+<p>Before the fix, the page evaluation crashed here (reading 'startsWith'): SVGElement.title is undefined and form.title can be an input element.</p>
+<a href="/cart"><svg title="Cart" width="20" height="20" viewBox="0 0 20 20"><path d="M0 0h20v20H0z"/></svg></a>
+<form title="Search form" action="/search"><input name="title" type="text"><button type="submit">Go</button></form>
+</main></body></html>

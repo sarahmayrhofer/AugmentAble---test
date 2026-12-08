@@ -10,7 +10,7 @@ Eine Testumgebung für das Userscript **AugmentAble**. Sie prüft das Skript geg
 > 2. Im Repo **Add file → Create new file**. Als Namen `.github/workflows/ki-check.yml` eintippen (die Schrägstriche legen die Ordner an), den Inhalt einfügen und **Commit changes** klicken.
 > 3. Dasselbe für `evaluation.yml` und optional `pages.yml` (Spielwiese) wiederholen.
 >
-> Danach erscheinen unter **Actions** die Workflows *KI-Check*, *Evaluation* und *Spielwiese*.
+> Danach erscheinen unter **Actions** die Workflows *KI-Check*, *Modellvergleich*, *Evaluation* und *Spielwiese*.
 
 | Datei | Version |
 | --- | --- |
@@ -19,17 +19,21 @@ Eine Testumgebung für das Userscript **AugmentAble**. Sie prüft das Skript geg
 
 ---
 
-## Fünf Arten zu testen
+## Sechs Arten zu testen
 
 ### 1. Testfälle je Kritikpunkt (automatisch, etwa 1 Minute)
-28 kleine Testseiten, je eine pro Problem, zum Beispiel „Label umschließt Feld“, „Link in SVG“ oder „deutsche Seite ohne lang“. Beide Versionen laufen dagegen.
+31 kleine Testseiten, je eine pro Problem, zum Beispiel „Label umschließt Feld“, „Link in SVG“ oder „deutsche Seite ohne lang“. Beide Versionen laufen dagegen.
 - **Bei jedem Push** automatisch: *Actions → Evaluation → letzter Lauf → Summary*
 - Lokal: `npm test` (nur ein Kritikpunkt: `CASE=k4 npm test`)
 - Eigene Fälle ergänzen: in [`tests/cases.mjs`](tests/cases.mjs) einen Eintrag mit `html` und `check` anlegen
 
 ### 2. KI-Check (echte HuggingFace-Aufrufe, etwa 2 Minuten)
 *Actions → **KI-Check** → Run workflow.* Jedes Modell der Fallback-Kette beschreibt drei Testbilder über den echten Skriptpfad. Das Ergebnis zeigt pro Modell, ob es antwortet, den HTTP-Status, die Antwortzeit und die erzeugten Alt-Texte.
-Voraussetzung ist das Secret `HF_API_KEY` (*Settings → Secrets and variables → Actions*).
+Jede Antwort wird auch auf **Brauchbarkeit** geprüft (keine Vorschlagslisten, kein Markdown, höchstens 125 Zeichen, kein „Image of …“).
+Zusätzlich läuft die Erweiterung **Ende-zu-Ende über den echten Proxy** (Test `e6`): Bild → Service Worker → Cloudflare-Proxy → Modell → Alt-Text, dazu ein falscher Code, der mit 401 abgelehnt werden muss.
+Voraussetzung sind die Secrets `HF_API_KEY` und `AA_E2E_CODE` (eigener Zugangscode „CI Ende-zu-Ende“, *Settings → Secrets and variables → Actions*).
+
+**Modellvergleich:** *Actions → **Modellvergleich** → Run workflow.* Jedes angegebene Modell beschreibt einzeln (ohne Ersatzkette) dieselbe VizWiz-Stichprobe. Ergebnis: Tabelle mit Ähnlichkeit zu menschlichen Beschreibungen (95-%-Intervall), Länge, Sprache und Format-Problemen. Grundlage für die Ersatzmodell-Liste im Skript.
 
 ### 3. Volle Evaluation (20–120 Minuten)
 *Actions → **Evaluation** → Run workflow*:
@@ -39,11 +43,12 @@ Voraussetzung ist das Secret `HF_API_KEY` (*Settings → Secrets and variables �
 | `script` | `both` = v140 und v141 nebeneinander (Standard) |
 | `ai` | KI mit echten Aufrufen: AccessGuru-Bildfälle, VizWiz-Stichprobe, Sprache, Stabilität, Bewertungsblatt |
 | `vizwiz_n` | Größe der VizWiz-Stichprobe (Standard 100) |
+| `vizwiz_repeat` | so viele Bilder ein zweites Mal ohne Cache beschreiben (Stabilität, Standard 20; `100` = alle) |
 | `network` | `offline` = nur gespeichertes HTML (reproduzierbar). `live` = CSS und Bilder werden nachgeladen. Nur so sieht die KI auf echten Seiten Bilder. |
 | `pages_source` | `darus` = gespeicherte Seiten des Datensatzes. `live` = alle URLs heute neu abrufen. |
 | `limit` | z. B. `20` für einen Probelauf |
 
-Ergebnis: In der Summary stehen `COMPARE.md` (v140 ↔ v141) und je Version ein `REPORT.md`. Unter *Artifacts* liegen alle Rohdaten, CSVs und Bewertungsblätter.
+Ergebnis: In der Summary stehen `COMPARE.md` (v140 ↔ v141) und je Version ein `REPORT.md`. Unter *Artifacts* liegen alle Rohdaten, CSVs und Bewertungsblätter. VizWiz-Kennzahlen stehen mit 95-%-Bootstrap-Intervall im Report.
 
 ### 4. Spielwiese (von Hand, im Browser mit Tampermonkey)
 Eine Übersichtsseite listet alle Testfälle mit ihrer Erwartung, jeder Fall hat eine eigene Seite.
@@ -58,7 +63,12 @@ Der Ordner [`extension/`](extension) ist AugmentAble als Chrome-Erweiterung (Man
 - **KI einschalten:** auf das Erweiterungssymbol klicken, „KI-Bildbeschreibung einschalten“ anhaken, den **Zugangscode** eintragen (oder unter „Eigener HuggingFace-Key“ einen Key) und die Seite neu laden. Den Schalter gibt es auch im Panel.
 - **Zugangscodes:** `npm run code -- neu "Testperson 01"`, `liste`, `sperren <code>`, `nutzung` (über den Proxy, siehe [proxy/README.md](proxy/README.md)).
 - **Chrome Web Store:** `npm run build:store` erzeugt Icons, Screenshots, Werbekachel und die ZIP in `store/out/`. Ablauf und alle Texte: [store/EINREICHEN.md](store/EINREICHEN.md).
-- **Test:** `npm run test:extension` lädt die Erweiterung in Chromium und lässt alle Testfälle dagegen laufen, außerdem Einstellungen, Host-Sperre und den KI-Pfad. Mit `HF_API_KEY` kommt ein echter HuggingFace-Aufruf dazu. Der Test läuft automatisch bei jedem Push und im KI-Check.
+- **Test:** `npm run test:extension` lädt die Erweiterung in Chromium und lässt alle Testfälle dagegen laufen, außerdem Einstellungen, Host-Sperre und den KI-Pfad. Mit `HF_API_KEY` kommt ein echter HuggingFace-Aufruf dazu, mit `AA_E2E_CODE` der Weg über den echten Proxy. Der Test läuft automatisch bei jedem Push und im KI-Check.
+
+### 6. Mit Menschen (Vorlagen in [`studie/`](studie))
+- [Handbewertung](studie/HANDBEWERTUNG.md) der geratenen Namen und der KI-Alt-Texte (blind, zwei Personen)
+- [Screenreader-Protokoll](studie/SCREENREADER-PROTOKOLL.md): feste Aufgaben mit NVDA/JAWS, ohne und mit AugmentAble
+- [Nutzerstudie](studie/NUTZERSTUDIE.md) mit Testpersonen über Zugangscodes
 
 ---
 
@@ -112,6 +122,8 @@ scripts/eval-*.mjs              Kontrast, Semantik, Seiten, VizWiz
 scripts/*similarity.py          SBERT/Jaccard, VizWiz-Auswertung + Bewertungsblatt
 scripts/report.mjs, compare.mjs Report je Version, Vergleich
 scripts/build-playground.mjs    Spielwiese (→ GitHub Pages)
+scripts/compare-models.mjs      Tabelle für den Modellvergleich
+studie/                         Vorlagen für Handbewertung, Screenreader-Protokoll, Nutzerstudie
 setup/workflows/                Vorlagen für .github/workflows/ (siehe Einrichtung oben)
 ```
 

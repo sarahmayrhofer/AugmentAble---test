@@ -46,6 +46,13 @@ export const CASES = [
       return { pass: !m || r >= 4.5, detail: `markiert: ${m}, Kontrast nachher ${r.toFixed(2)}:1` }; },
   },
   {
+    id: 'k1-hintergrund-geschwister', kritik: 'K1 Kontrast (v141.5)', titel: 'Hintergrund in einem Geschwister-Element (Cookie-Dialog)',
+    erwartung: 'Weißer Text auf einem blauen Knopf, dessen Farbe in einem darunterliegenden Geschwister-Element steckt (wie im Google-Cookie-Dialog), bleibt weiß. (v141.4 hielt den Hintergrund für weiß und färbte den Text grau: 26 der 71 neuen AA-Meldungen.)',
+    html: page('<button style="position:relative;border:0;padding:0;width:220px;height:44px;background:transparent"><div style="position:absolute;inset:0;background:#1a73e8;border-radius:4px"></div><p id="t" style="position:relative;margin:0;color:#ffffff;line-height:44px">Consent</p></button>'),
+    check: () => { const el = document.getElementById('t'); const r = __ratio(el); const c = getComputedStyle(el).color;
+      return { pass: c === 'rgb(255, 255, 255)' && r >= 4.5, detail: `Farbe ${c}, Kontrast ${r.toFixed(2)}:1, markiert: ${el.hasAttribute('data-a11y-contrast')}` }; },
+  },
+  {
     id: 'k1-guter-kontrast-bleibt', kritik: 'K1 Kontrast', titel: 'Guter Kontrast bleibt unverändert',
     erwartung: 'Text, der AAA schon erfüllt, wird nicht angefasst.',
     html: page('<p id="t" style="color:#222222;background:#ffffff">Dunkelgrau auf Weiß</p>'),
