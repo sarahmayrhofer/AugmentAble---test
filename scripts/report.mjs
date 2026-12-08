@@ -161,6 +161,7 @@ if (semsim) {
 const viz = load('vizwiz_summary.json');
 if (viz) {
   const s = viz.summary;
+  const ci = (k) => (s.ci95 && s.ci95[k] ? ` [${fmt(s.ci95[k][0], 3)}; ${fmt(s.ci95[k][1], 3)}]` : '');
   Object.assign(K, { viz_sim: s.sim_mean, viz_ceiling: s.human_ceiling, viz_beschrieben: `${s.beschrieben}/${s.n}`, viz_deutsch: `${s.de_deutsch}/${s.de_n}`, viz_stabil: s.stability });
   p(`**VizWiz-Captions** (Fotos blinder Menschen, je 5 menschliche Beschreibungen; Stichprobe n = ${s.n}, Metrik ${s.metric}; in eckigen Klammern 95-%-Bootstrap-Intervall):`);
   p();
