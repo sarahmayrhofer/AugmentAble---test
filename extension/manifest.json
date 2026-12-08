@@ -1,15 +1,21 @@
 {
   "manifest_version": 3,
   "name": "AugmentAble",
-  "version": "141.2",
-  "version_name": "141.2 (aus userscript/augmentable.user.js)",
-  "description": "AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer",
+  "version": "141.3",
+  "version_name": "141.3",
+  "description": "Macht Webseiten zugänglicher: Kontrast, fehlende Beschriftungen, Landmarks, Überschriften – optional KI-Bildbeschreibung.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": [
     "storage"
   ],
   "host_permissions": [
     "https://router.huggingface.co/*",
-    "https://augmentable-proxy.sarah-mayrhofer2.workers.dev/*"
+    "https://augmentable-proxy.augmentable.workers.dev/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -17,7 +23,8 @@
   "content_scripts": [
     {
       "matches": [
-        "<all_urls>"
+        "http://*/*",
+        "https://*/*"
       ],
       "js": [
         "content.js"
@@ -28,6 +35,13 @@
   "options_page": "options.html",
   "action": {
     "default_title": "AugmentAble – Einstellungen",
-    "default_popup": "options.html"
-  }
+    "default_popup": "options.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "homepage_url": "https://augmentable-proxy.augmentable.workers.dev/datenschutz"
 }

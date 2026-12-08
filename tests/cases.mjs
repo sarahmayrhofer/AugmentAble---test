@@ -213,4 +213,26 @@ export const CASES = [
     axePanel: true,
     check: () => ({ pass: window.__panelViolations.length === 0, detail: window.__panelViolations.length ? window.__panelViolations.join(', ') : 'keine Verstöße' }),
   },
+  {
+    id: 'k10-panel-verschiebbar', kritik: 'K10 Panel (v141.3)', titel: 'Panel verschieben',
+    erwartung: 'Der Griff ⠿ hat einen Namen; Pfeiltasten verschieben das Panel, es bleibt im Fenster; Pos1 setzt es nach unten rechts zurück.',
+    html: page('<p>Seite mit Panel</p>'),
+    check: () => {
+      const p = document.getElementById('a11y-panel'), h = document.getElementById('a11y-move');
+      if (!p || !h) return { pass: false, detail: 'Panel oder Griff fehlt' };
+      const key = (k, shift = false) => h.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey: shift, bubbles: true }));
+      const x0 = p.getBoundingClientRect().left, y0 = p.getBoundingClientRect().top;
+      key('ArrowLeft', true); key('ArrowUp');
+      const r1 = p.getBoundingClientRect();
+      for (let i = 0; i < 100; i++) key('ArrowRight', true);              // weit über den Rand hinaus
+      const r2 = p.getBoundingClientRect();
+      key('Home');
+      const r3 = p.getBoundingClientRect();
+      const named = __name(h).startsWith('Panel verschieben');
+      const moved = Math.round(x0 - r1.left) === 50 && Math.round(y0 - r1.top) === 10;
+      const inside = r2.right <= window.innerWidth + 0.5 && r2.left >= 0;
+      const reset = Math.round(window.innerWidth - r3.right) === 15 && Math.round(window.innerHeight - r3.bottom) === 15;
+      return { pass: named && moved && inside && reset, detail: `Name ${named ? 'ok' : 'fehlt'}, verschoben ${Math.round(x0 - r1.left)}/${Math.round(y0 - r1.top)} px, im Fenster ${inside}, zurückgesetzt ${reset}` };
+    },
+  },
 ];

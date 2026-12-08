@@ -55,7 +55,9 @@ Eine Übersichtsseite listet alle Testfälle mit ihrer Erwartung, jeder Fall hat
 ### 5. Chrome-Erweiterung
 Der Ordner [`extension/`](extension) ist AugmentAble als Chrome-Erweiterung (Manifest V3). Sie wird aus dem Userscript gebaut, das unverändert die einzige Quelle bleibt: `npm run build:extension`.
 - **Installieren:** `chrome://extensions` öffnen, oben rechts den **Entwicklermodus** einschalten, **Entpackte Erweiterung laden** klicken und den Ordner `extension/` wählen. Tampermonkey-Version dabei deaktivieren.
-- **KI einschalten:** auf das Erweiterungssymbol klicken, den HuggingFace-Key eintragen, „KI-Bildbeschreibung einschalten“ anhaken und die Seite neu laden. Den Schalter gibt es auch im Panel.
+- **KI einschalten:** auf das Erweiterungssymbol klicken, „KI-Bildbeschreibung einschalten“ anhaken, den **Zugangscode** eintragen (oder unter „Eigener HuggingFace-Key“ einen Key) und die Seite neu laden. Den Schalter gibt es auch im Panel.
+- **Zugangscodes:** `npm run code -- neu "Testperson 01"`, `liste`, `sperren <code>`, `nutzung` (über den Proxy, siehe [proxy/README.md](proxy/README.md)).
+- **Chrome Web Store:** `npm run build:store` erzeugt Icons, Screenshots, Werbekachel und die ZIP in `store/out/`. Ablauf und alle Texte: [store/EINREICHEN.md](store/EINREICHEN.md).
 - **Test:** `npm run test:extension` lädt die Erweiterung in Chromium und lässt alle Testfälle dagegen laufen, außerdem Einstellungen, Host-Sperre und den KI-Pfad. Mit `HF_API_KEY` kommt ein echter HuggingFace-Aufruf dazu. Der Test läuft automatisch bei jedem Push und im KI-Check.
 
 ---

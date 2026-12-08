@@ -12,7 +12,7 @@
 //   npm run build:extension                    (v141, Standard)
 //   SCRIPT=original npm run build:extension    (v140, zum Vergleich → extension-v140/)
 //   PROXY_URL=https://… npm run build:extension (Proxy-Adresse überschreiben)
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, copyFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,18 +46,34 @@ const hosts = [...connect, ...(PROXY ? [new URL(PROXY).hostname] : [])];
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
+// Icons (erzeugt von scripts/build-store.mjs aus store/icon.svg)
+const ICON_SIZES = [16, 32, 48, 128];
+const iconDir = path.join(ROOT, 'store', 'icons');
+const icons = {};
+if (ICON_SIZES.every((s) => existsSync(path.join(iconDir, `icon-${s}.png`)))) {
+  mkdirSync(path.join(OUT, 'icons'));
+  for (const s of ICON_SIZES) {
+    copyFileSync(path.join(iconDir, `icon-${s}.png`), path.join(OUT, 'icons', `icon-${s}.png`));
+    icons[s] = `icons/icon-${s}.png`;
+  }
+}
+const hasIcons = Object.keys(icons).length > 0;
+
 const manifest = {
   manifest_version: 3,
   name: 'AugmentAble',
   version: version.replace(/[^0-9.]/g, '').split('.').slice(0, 4).join('.') || '0',
-  version_name: `${version} (aus ${rel(SRC)})`,
-  description: (meta('description') || 'Barrierefreiheit verbessern').slice(0, 132),
+  version_name: version,
+  description: 'Macht Webseiten zugänglicher: Kontrast, fehlende Beschriftungen, Landmarks, Überschriften – optional KI-Bildbeschreibung.',
+  ...(hasIcons ? { icons } : {}),
   permissions: ['storage'],
   host_permissions: hosts.map((h) => `https://${h}/*`),
   background: { service_worker: 'background.js' },
-  content_scripts: [{ matches: ['<all_urls>'], js: ['content.js'], run_at: 'document_idle' }],
+  // nur normale Webseiten (kein file://, ftp:// usw.)
+  content_scripts: [{ matches: ['http://*/*', 'https://*/*'], js: ['content.js'], run_at: 'document_idle' }],
   options_page: 'options.html',
-  action: { default_title: 'AugmentAble – Einstellungen', default_popup: 'options.html' },
+  action: { default_title: 'AugmentAble – Einstellungen', default_popup: 'options.html', ...(hasIcons ? { default_icon: icons } : {}) },
+  ...(PROXY ? { homepage_url: `${PROXY}/datenschutz` } : {}),
 };
 writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 

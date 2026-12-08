@@ -1,5 +1,5 @@
 // AUTOMATISCH ERZEUGT von scripts/build-extension.mjs – nicht von Hand ändern.
-const PROXY = "https://augmentable-proxy.sarah-mayrhofer2.workers.dev";
+const PROXY = "https://augmentable-proxy.augmentable.workers.dev";
 const $ = (id) => document.getElementById(id);
 const mode = () => (PROXY && $('mode-code').checked ? 'code' : 'own');
 const show = () => { $('box-code').hidden = mode() !== 'code'; $('box-own').hidden = mode() !== 'own'; };

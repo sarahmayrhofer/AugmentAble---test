@@ -31,6 +31,17 @@ Kurz prüfen: `https://augmentable-proxy.<name>.workers.dev/health` muss `{"ok":
 
 ## Zugangscodes verwalten
 
+Am einfachsten über den wrangler-Login (kein ADMIN_TOKEN nötig), im Hauptordner:
+
+```bash
+npm run code -- neu "Testperson 01"     # neuer Code
+npm run code -- liste                   # alle Codes
+npm run code -- sperren AA-XXXX-XXXX-XXXX
+npm run code -- nutzung                 # Anfragen je Tag und Code
+```
+
+Alternativ über die Admin-Schnittstelle:
+
 ```bash
 P=https://augmentable-proxy.<name>.workers.dev
 T=<ADMIN_TOKEN>

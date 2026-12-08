@@ -18,5 +18,9 @@ MODELS = "Qwen/Qwen3-VL-30B-A3B-Instruct,google/gemma-3-27b-it,CohereLabs/aya-vi
 # Echte Modellaufrufe (Cache-Treffer zählen nicht)
 DAILY_LIMIT_PER_CODE = "200"
 MONTHLY_LIMIT = "20000"
+# Datenschutzseite (/datenschutz): Herausgeber und Kontakt, öffentlich sichtbar
+PUBLISHER = "AugmentAble"
+CONTACT_EMAIL = "augmentable.jku@gmail.com"
+PRIVACY_UPDATED = "2026-12-02"
 AZURE_ENDPOINT = ""
 AZURE_DEPLOYMENT = ""

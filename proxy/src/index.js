@@ -14,7 +14,9 @@
 //   POST /admin/codes/disable      Code sperren         {code}
 //   GET  /admin/usage              Nutzung je Code und Tag, Monatssumme
 
-const HF_URL = 'https://router.huggingface.co/v1/chat/completions';
+import { privacyPage } from './privacy.js';
+
+const HF_URL ='https://router.huggingface.co/v1/chat/completions';
 const MAX_BODY = 3 * 1024 * 1024; // Bild ist auf 512 px verkleinert, Data-URL < 200 KB
 
 const json = (obj, status = 200) =>
@@ -155,6 +157,9 @@ async function admin(request, env, path) {
 export async function handle(request, env, fetchImpl = fetch) {
   const path = new URL(request.url).pathname;
   if (path === '/health') return json({ ok: true, backend: env.BACKEND || 'hf' });
+  if ((path === '/datenschutz' || path === '/privacy') && request.method === 'GET') {
+    return new Response(privacyPage(env), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+  }
   if (path === '/' && request.method === 'GET') return json({ service: 'AugmentAble-Proxy', ok: true, info: 'Bildbeschreibung für die AugmentAble-Erweiterung; Nutzung nur mit Zugangscode.' });
   if (path === '/v1/chat/completions' && request.method === 'POST') return describe(request, env, fetchImpl);
   if (path.startsWith('/admin/')) return admin(request, env, path);

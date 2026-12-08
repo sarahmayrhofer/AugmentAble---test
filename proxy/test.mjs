@@ -146,6 +146,14 @@ await t('p13-nutzung', async () => {
   const row = u.usage[0] || {};
   return { pass: row.label === 'Studie P01' && row.requests === 2 && row.upstream === 1 && u.upstream_this_month === 1, detail: `Anfragen ${row.requests}, davon Modellaufrufe ${row.upstream}, Monat ${u.upstream_this_month}/${u.monthly_limit}` };
 });
+await t('p14-datenschutz', async () => {
+  const s = setup({ PUBLISHER: 'AugmentAble', CONTACT_EMAIL: 'kontakt@example.org' });
+  const r = await s.req('/datenschutz', { method: 'GET' });
+  const html = await r.text();
+  const en = await s.req('/privacy', { method: 'GET' });
+  return { pass: r.status === 200 && /text\/html/.test(r.headers.get('Content-Type')) && html.includes('mailto:kontakt@example.org') && html.includes('keine Bilder') && html.includes('id="en"') && en.status === 200,
+    detail: `${r.status}, ${html.length} Zeichen, Kontakt ${html.includes('mailto:') ? 'drin' : 'fehlt'}` };
+});
 
 const n = results.filter((r) => r.pass).length;
 console.log(`\nProxy: ${n}/${results.length} bestanden`);

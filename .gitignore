@@ -8,3 +8,4 @@ results/
 cache/
 docs/
 .env
+store/out/

@@ -9,9 +9,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ─── Konfiguration (alles über Umgebungsvariablen, landet im Report) ─────────
 export const CONFIG = {
@@ -132,7 +133,8 @@ function extractText(rt) { try { return JSON.parse(rt).choices[0].message.conten
 
 // ─── Browser & Seiten ───────────────────────────────────────────────────────
 export async function launch() {
-  return chromium.launch({ args: ['--disable-web-security'] });
+  // PW_CHANNEL=chrome nutzt das installierte Chrome (z. B. lokal unter Windows ohne Playwright-Browser)
+  return chromium.launch({ args: ['--disable-web-security'], ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}) });
 }
 
 /**

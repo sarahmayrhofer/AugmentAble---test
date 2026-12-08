@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gartenblog – Neuigkeiten</title>
+<!-- Demo-Seite für die Store-Screenshots (scripts/build-store.mjs). Enthält absichtlich typische
+     Barrieren: Bilder ohne Alt-Text, zu schwacher Kontrast, Formularfeld ohne Label, Icon-Button ohne Namen. -->
+<style>
+  body { margin: 0; font: 17px/1.55 Georgia, serif; background: #fafaf7; color: #222; }
+  .top { background: #e9efe6; padding: 14px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .top .logo { font: bold 22px system-ui, sans-serif; color: #2f5d34; }
+  .top input { padding: 6px 10px; border: 1px solid #bbb; border-radius: 4px; font-size: 15px; width: 220px; }
+  .top button { border: 0; background: #2f5d34; color: #fff; width: 34px; height: 32px; border-radius: 4px; font-size: 16px; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 24px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .post .img { position: relative; }
+  .post img { width: 100%; height: 280px; object-fit: cover; display: block; border-radius: 6px; }
+  .post .t { font: bold 24px system-ui, sans-serif; margin: 14px 0 6px; }
+  .meta { color: #b9b9b9; font-size: 14px; }
+  p { margin: 6px 0; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="logo">🌱 Gartenblog</div>
+    <div><input type="search" placeholder="Suchen …"> <button>🔍</button></div>
+  </div>
+  <div class="wrap">
+    <div class="post">
+      <div class="t">Ein Welpe zieht ein</div>
+      <div class="img"><img src="foto1.jpg"></div>
+      <p class="meta">12. Mai · 4 Min. Lesezeit</p>
+      <p>Seit letzter Woche haben wir Gesellschaft im Garten. Die ersten Tage waren aufregend – vor allem für die Tomaten.</p>
+    </div>
+    <div class="post">
+      <div class="t">Erdbeeren aus dem eigenen Garten</div>
+      <div class="img"><img src="foto2.jpg"></div>
+      <p class="meta">3. Juni · 6 Min. Lesezeit</p>
+      <p>Die Ernte war dieses Jahr besonders gut. So pflanzt und pflegt man Erdbeeren im Hochbeet.</p>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.2
+// @version      141.3
 // @description  AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer
-// @author       Your Name / Research Group
+// @author       AugmentAble
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
@@ -40,6 +40,7 @@
  *      Modellfehler; bei fehlendem Guthaben/ungültigem Key Hinweis im Panel statt weiterer Anfragen.
  *      v141.2: Reihenfolge nach KI-Check 2026-12 (Qwen3-VL zuerst, aya-vision zuletzt).
  *  K10 Panel: Farben mit AAA-Kontrast, Landmark (aside mit Namen), scrollbare Bereiche fokussierbar.
+ *      v141.3: Panel verschiebbar (Maus/Touch am Kopf, Tastatur am Griff ⠿, Pos1 = zurück), Position gespeichert.
  */
 
 (function() {
@@ -164,8 +165,11 @@
             box-shadow:0 10px 25px rgba(0,0,0,0.6); min-width:240px;
         `;
         panel.innerHTML = `
-            <div style="font-weight:bold;color:#d8b4fe;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-                <span>♿ AugmentAble</span>
+            <div id="a11y-head" style="font-weight:bold;color:#d8b4fe;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none;user-select:none;">
+                <span style="display:flex;gap:6px;align-items:center;">
+                    <button id="a11y-move" aria-label="Panel verschieben: Pfeiltasten bewegen, mit Umschalt größere Schritte, Pos1 setzt zurück" title="Ziehen zum Verschieben · Doppelklick: zurück nach unten rechts" style="background:none;border:none;color:#e2e8f0;cursor:move;font-size:14px;padding:0 2px;line-height:1;">⠿</button>
+                    <span>♿ AugmentAble</span>
+                </span>
                 <div style="display:flex;gap:6px;align-items:center;">
                     <span id="a11y-badge" style="background:#3b1a6b;color:#f3e8ff;padding:1px 7px;border-radius:10px;font-size:10px;">0 fixes</span>
                     <button id="a11y-collapse" aria-label="Panel einklappen" aria-expanded="true" style="background:none;border:none;color:#e2e8f0;cursor:pointer;font-size:14px;padding:0;">−</button>
@@ -203,7 +207,64 @@
             body.style.display = collapsed ? '' : 'none';
             this.textContent   = collapsed ? '−' : '+';
             this.setAttribute('aria-expanded', String(collapsed));
+            if (GM_getValue('panel_pos', null)) placePanel(panel, panel.offsetLeft, panel.offsetTop);
         });
+        makeMovable(panel);
+    }
+
+    // ─── Panel verschieben (Maus/Touch am Kopf, Tastatur am Griff ⠿); Position bleibt gespeichert ─
+    function placePanel(panel, x, y) {
+        x = Math.max(0, Math.min(x, window.innerWidth  - panel.offsetWidth));
+        y = Math.max(0, Math.min(y, window.innerHeight - panel.offsetHeight));
+        panel.style.left = x + 'px'; panel.style.top = y + 'px';
+        panel.style.right = 'auto';  panel.style.bottom = 'auto';
+    }
+    function savePanel(panel) {
+        GM_setValue('panel_pos', { x: Math.round(panel.offsetLeft), y: Math.round(panel.offsetTop) });
+    }
+    function resetPanel(panel) {
+        panel.style.left = ''; panel.style.top = ''; panel.style.right = '15px'; panel.style.bottom = '15px';
+        GM_setValue('panel_pos', null);
+    }
+    function makeMovable(panel) {
+        const head   = document.getElementById('a11y-head');
+        const handle = document.getElementById('a11y-move');
+        const saved  = GM_getValue('panel_pos', null);
+        if (saved && typeof saved.x === 'number') placePanel(panel, saved.x, saved.y);
+
+        let drag = null;
+        head.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            const btn = e.target.closest && e.target.closest('button');
+            if (btn && btn !== handle) return;                     // Einklappen-Knopf normal bedienbar
+            drag = { dx: e.clientX - panel.offsetLeft, dy: e.clientY - panel.offsetTop, id: e.pointerId, moved: false };
+            try { head.setPointerCapture(e.pointerId); } catch (_) {}
+            e.preventDefault();
+        });
+        head.addEventListener('pointermove', e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            drag.moved = true;
+            placePanel(panel, e.clientX - drag.dx, e.clientY - drag.dy);
+        });
+        const end = e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            if (drag.moved) savePanel(panel);
+            drag = null;
+        };
+        head.addEventListener('pointerup', end);
+        head.addEventListener('pointercancel', end);
+        handle.addEventListener('dblclick', () => resetPanel(panel));
+        handle.addEventListener('keydown', e => {
+            if (e.key === 'Home') { resetPanel(panel); e.preventDefault(); return; }
+            const s = e.shiftKey ? 50 : 10;
+            const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key];
+            if (!d) return;
+            e.preventDefault();
+            placePanel(panel, panel.offsetLeft + d[0], panel.offsetTop + d[1]);
+            savePanel(panel);
+        });
+        // Fenstergröße ändert sich → Panel bleibt sichtbar
+        window.addEventListener('resize', () => { if (GM_getValue('panel_pos', null)) placePanel(panel, panel.offsetLeft, panel.offsetTop); });
     }
 
     function log(msg, color) {

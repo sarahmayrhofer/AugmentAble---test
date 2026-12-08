@@ -21,7 +21,9 @@
     "test:extension": "node scripts/test-extension.mjs",
     "test:proxy": "node proxy/test.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "all": "npm run eval:contrast && npm run eval:semantic && npm run eval:pages && npm run report"
+    "all": "npm run eval:contrast && npm run eval:semantic && npm run eval:pages && npm run report",
+    "code": "node proxy/codes.mjs",
+    "build:store": "node scripts/build-store.mjs"
   },
   "dependencies": {
     "axe-core": "4.10.3",
