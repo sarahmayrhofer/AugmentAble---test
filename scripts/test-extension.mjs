@@ -6,7 +6,8 @@
 //   E4  Echter HuggingFace-Aufruf, nur wenn HF_API_KEY gesetzt ist:
 //       200 → Alt-Text kommt an; 401/402/403 → Panel meldet „KI pausiert“, keine weiteren Anfragen
 //   E6  Ende-zu-Ende über den echten Proxy, nur wenn AA_E2E_CODE gesetzt ist (eigener Test-Zugangscode):
-//       Content-Script → Service Worker → Proxy (Cloudflare) → Modell → Alt-Text; dazu falscher Code → 401
+//       Content-Script → Service Worker → Proxy (Cloudflare) → Modell → Alt-Text, mit einem je Lauf neuen Bild
+//       (Cache miss); dasselbe Bild erneut → Cache hit; falscher Code → 401
 //
 //   npm run test:extension                    (SCRIPT=original für v140)
 //   HF_API_KEY=hf_… npm run test:extension    (mit echtem KI-Aufruf)
@@ -32,12 +33,14 @@ const TEST_PROXY = 'https://proxy.augmentable.test'; // Test-Adresse; Anfragen d
 const REAL_PROXY = process.env.PROXY_URL_E2E || JSON.parse(readFileSync(path.join(ROOT, 'proxy', 'config.json'), 'utf8')).url;
 execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-extension.mjs')], { env: { ...process.env, SCRIPT: which, EXT_OUT: path.relative(ROOT, EXT), PROXY_URL: TEST_PROXY, EXTRA_HOSTS: process.env.AA_E2E_CODE ? new URL(REAL_PROXY).hostname : '' }, stdio: 'inherit' });
 
-function png(w, h) {
+function png(w, h, seed = 120, mark = '') {
   const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc = (b) => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
   const chunk = (t, d) => { const len = Buffer.alloc(4); len.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
   const raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = (x * 255 / w) | 0; raw[o + 1] = (y * 255 / h) | 0; raw[o + 2] = 120; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = (x * 255 / w) | 0; raw[o + 1] = (y * 255 / h) | 0; raw[o + 2] = seed; }
+  // Kennung als Blockmuster in die oberen 20 Zeilen (überlebt das Verkleinern im Skript)
+  [...String(mark)].forEach((ch, i) => { const v = (+ch || 0) * 25; for (let y = 0; y < 20; y++) for (let x = i * 20; x < i * 20 + 20 && x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = raw[o + 1] = raw[o + 2] = v; } });
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
@@ -108,6 +111,7 @@ const armSw = (mode) => swEval(([mode, realProxy, testProxy]) => {
       let r;
       try { r = await orig(target, opts); } catch (e) { entry.error = String(e && e.message || e); throw e; }
       entry.status = r.status;
+      entry.cache = r.headers.get('X-AugmentAble-Cache');
       entry.body = (await r.clone().text()).slice(0, 300);
       return r;
     };
@@ -120,7 +124,9 @@ const readSwLog = async () => (hfLog = await swEval(() => (self.__hf ? self.__hf
 let currentHtml = '';
 await context.route('https://testfall.test/**', (route) => {
   const url = route.request().url();
-  if (/\.(png)$/.test(url)) return route.fulfill({ body: FOTO, contentType: 'image/png' });
+  // E6: je Lauf ein eigenes Bild (Seed aus der Lauf-Kennung), damit der Proxy-Cache es nicht kennt
+  const e6 = url.match(/\/e6-proxy-(\d+)-/);
+  if (/\.(png)$/.test(url)) return route.fulfill({ body: e6 ? png(300, 200, +e6[1] % 251, e6[1].slice(-13)) : FOTO, contentType: 'image/png' });
   if (route.request().isNavigationRequest()) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: currentHtml });
   return route.abort();
 });
@@ -260,12 +266,13 @@ if (process.env.HF_API_KEY) {
 // ─── E6 Ende-zu-Ende über den echten Proxy ─────────────────────────────────
 let e2e = null;
 if (process.env.AA_E2E_CODE) {
-  const runE6 = async (code) => {
+  const RUN = Date.now();
+  const runE6 = async (code, step) => {
     await setStore({ ai_enabled: true, mode: 'code', access_code: code });
     await armSw('proxy');
     currentHtml = KI_HTML;
     const page = await context.newPage();
-    await page.goto('https://testfall.test/e6-proxy-' + Date.now() + '/', { waitUntil: 'load' });
+    await page.goto(`https://testfall.test/e6-proxy-${RUN}-${step}/`, { waitUntil: 'load' });
     const t0 = Date.now();
     // warten, bis die erste Proxy-Antwort da ist (Status oder Fehler) und das Bild fertig ist bzw. die KI pausiert
     while (Date.now() - t0 < 60000) {
@@ -279,21 +286,31 @@ if (process.env.AA_E2E_CODE) {
     await readSwLog();
     const st = await page.evaluate(() => ({ alt: document.getElementById('t').getAttribute('alt'), model: document.getElementById('t').getAttribute('data-ai-model'), panel: (document.getElementById('a11y-panel') || {}).textContent || '' }));
     await page.close();
-    return { ...st, calls: hfLog.map((l) => ({ target: l.target, status: l.status, error: l.error, body: l.status === 200 ? undefined : l.body })) };
+    return { ...st, calls: hfLog.map((l) => ({ target: l.target, status: l.status, cache: l.cache, error: l.error, body: l.status === 200 ? undefined : l.body })) };
   };
-  const ok = await runE6(process.env.AA_E2E_CODE.trim().toUpperCase());
+  const code = process.env.AA_E2E_CODE.trim().toUpperCase();
+  const fail = (r) => `kein Alt-Text; Antworten: ${r.calls.map((c) => (c.status || c.error) + (c.body ? ' ' + c.body.slice(0, 120) : '')).join(', ') || 'keine'}`;
+  // 1. neues Bild → Proxy muss das Modell wirklich fragen (Cache miss)
+  const ok = await runE6(code, 'a');
   const first = ok.calls[0] || {};
   const hosts = ok.calls.every((c) => (c.target || '').startsWith(REAL_PROXY));
-  record('e6a-proxy-echt', 'Ende-zu-Ende: Erweiterung → echter Proxy → Modell → Alt-Text', {
-    pass: !!ok.alt && first.status === 200 && hosts,
-    detail: ok.alt ? `✅ ${ok.model || '?'}: "${ok.alt}" (HTTP ${first.status}, ${ok.calls.length} Anfrage(n))` : `kein Alt-Text; Antworten: ${ok.calls.map((c) => (c.status || c.error) + (c.body ? ' ' + c.body.slice(0, 120) : '')).join(', ') || 'keine'}`,
+  record('e6a-proxy-echt', 'Ende-zu-Ende: Erweiterung → echter Proxy → Modell → Alt-Text (neues Bild, nicht aus dem Cache)', {
+    pass: !!ok.alt && first.status === 200 && first.cache === 'miss' && hosts,
+    detail: ok.alt ? `${ok.model || '?'}: "${ok.alt}" (HTTP ${first.status}, Cache ${first.cache}, ${ok.calls.length} Anfrage(n))` : fail(ok),
   });
-  const bad = await runE6('AA-FALSCH-0000-0000');
+  // 2. dasselbe Bild noch einmal → Cache-Treffer, gleicher Text
+  const again = await runE6(code, 'a');
+  const a0 = again.calls[0] || {};
+  record('e6c-proxy-cache', 'Gleiches Bild erneut: Antwort aus dem Proxy-Cache, gleicher Alt-Text', {
+    pass: a0.status === 200 && a0.cache === 'hit' && !!again.alt && again.alt === ok.alt,
+    detail: again.alt ? `Cache ${a0.cache}, gleicher Text: ${again.alt === ok.alt}` : fail(again),
+  });
+  const bad = await runE6('AA-FALSCH-0000-0000', 'b');
   record('e6b-proxy-falscher-code', 'Echter Proxy lehnt falschen Zugangscode ab (401), Bild bleibt ohne erfundenen Alt-Text', {
     pass: bad.calls.length >= 1 && bad.calls[0].status === 401 && !bad.alt,
     detail: `HTTP ${(bad.calls[0] || {}).status}, Anfragen ${bad.calls.length}, alt=${JSON.stringify(bad.alt)}`,
   });
-  e2e = { proxy: REAL_PROXY, ok: { alt: ok.alt, model: ok.model, calls: ok.calls }, bad: { calls: bad.calls } };
+  e2e = { proxy: REAL_PROXY, ok: { alt: ok.alt, model: ok.model, calls: ok.calls }, again: { alt: again.alt, calls: again.calls }, bad: { calls: bad.calls } };
 } else {
   console.log('– e6-proxy übersprungen (AA_E2E_CODE nicht gesetzt)');
 }
