@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.3
+// @version      141.4
 // @description  AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer
 // @author       AugmentAble
 // @match        *://*/*
@@ -42,6 +42,7 @@
  *  K10 Panel: Farben mit AAA-Kontrast, Landmark (aside mit Namen), scrollbare Bereiche fokussierbar.
  *      v141.3: Panel verschiebbar (Maus/Touch am Kopf, Tastatur am Griff ⠿, Pos1 = zurück), Position gespeichert.
  *      v141.3: Farben und Logo wie augmentable.eu (Dunkelgrün/Hellgrün), weiterhin AAA-Kontrast.
+ *      v141.4: KI-Antworten mit mehreren Vorschlägen ("Here are … Option 1: …") werden auf einen Alt-Text gekürzt.
  */
 
 (function() {
@@ -608,6 +609,18 @@
         return document.title.slice(0, 200);
     }
 
+    // Modellantwort → ein einzelner Alt-Text. Manche Modelle (z. B. gemma-3) antworten mit
+    // "Here are a few alt text options … **Option 1 (Concise):** …" – dann nur die erste Option.
+    function cleanAlt(raw) {
+        let t = String(raw || '').trim();
+        t = t.replace(/^(?:sure[,!.]?\s*)?here(?:'s| is| are)[^:\n]{0,160}:\s*/i, '');
+        const opt = t.match(/\*{0,2}option\s*1\b[^:\n]{0,40}:\s*\*{0,2}\s*([\s\S]*?)(?=\s*\*{0,2}option\s*2|\n\s*\n|$)/i);
+        if (opt) t = opt[1];
+        t = t.split(/\n\s*\n/)[0];
+        t = t.replace(/\*\*|__/g, '').replace(/^[-*•]\s+/, '');
+        return norm(t).replace(/^["'„“]+|["'“”]+$/g, '').slice(0, 200);
+    }
+
     function sendToHF(imageUrl, img) {
         if (!HF_KEY || !AI_ENABLED) return;
         const model = MODELS[modelIndex];
@@ -630,7 +643,7 @@
                 try {
                     const data = JSON.parse(res.responseText);
                     if (res.status === 200) {
-                        const desc = norm(data.choices[0].message.content).replace(/^["'„“]+|["'“”]+$/g, '').slice(0, 200);
+                        const desc = cleanAlt(data.choices[0].message.content);
                         img.setAttribute('alt', desc);
                         img.setAttribute('data-ai-done','done');
                         img.setAttribute('data-ai-model', model);

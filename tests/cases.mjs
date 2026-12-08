@@ -205,6 +205,14 @@ export const CASES = [
     check: () => { const i = document.getElementById('t'); return { pass: !!i.getAttribute('alt'), detail: `alt=${JSON.stringify(i.getAttribute('alt'))}` }; },
   },
 
+  {
+    id: 'k9-mehrere-vorschlaege', kritik: 'K9 KI (KI-Check 2026-12, v141.4)', titel: 'Modell antwortet mit mehreren Vorschlägen',
+    erwartung: 'Antwortet das Modell wie gemma-3 mit „Here are a few alt text options … Option 1: …“, wird nur die erste Option als alt gesetzt.',
+    ai: true,
+    html: page('<figure><img id="t" src="foto.png" width="300" height="200"><figcaption>MOCK_OPTIONS</figcaption></figure>'),
+    check: () => { const a = document.getElementById('t').getAttribute('alt'); return { pass: a === 'Red trail running shoe, side view.', detail: `alt=${JSON.stringify(a)}` }; },
+  },
+
   // ─── K10 Panel ─────────────────────────────────────────────────────────────────────────
   {
     id: 'k10-panel-barrierefrei', kritik: 'K10 Panel', titel: 'Das AugmentAble-Panel selbst',

@@ -58,15 +58,30 @@ const context = await chromium.launchPersistentContext(profile, {
 let [sw] = context.serviceWorkers();
 if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 15000 });
 const extId = sw.url().split('/')[2];
+// Der Service Worker einer MV3-Erweiterung kann beim ersten Zugriff noch nicht fertig sein
+// (chrome.storage fehlt) oder zwischendurch neu starten. swEval wartet darauf und holt bei Bedarf
+// den aktuellen Worker (bisher gelegentlich: "Cannot read properties of undefined (reading 'local')").
+async function swEval(fn, arg) {
+  let last;
+  for (let i = 0; i < 40; i++) {
+    try {
+      if (await sw.evaluate(() => !!(globalThis.chrome && chrome.storage && chrome.storage.local))) return await sw.evaluate(fn, arg);
+    } catch (e) { last = e; }
+    const cur = context.serviceWorkers().find((w) => w.url().startsWith(`chrome-extension://${extId}/`));
+    if (cur) sw = cur;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error('Service Worker der Erweiterung nicht bereit: ' + (last ? last.message : 'chrome.storage fehlt'));
+}
 console.log(`Erweiterung geladen: ${extId}`);
-const setStore = (obj) => sw.evaluate(async (o) => { await chrome.storage.local.clear(); await chrome.storage.local.set(o); }, obj);
+const setStore = (obj) => swEval(async (o) => { await chrome.storage.local.clear(); await chrome.storage.local.set(o); }, obj);
 
 // Anfragen an HuggingFace mitschneiden; im Mock-Modus beantworten. Playwright fängt Anfragen
 // aus dem Service Worker einer Erweiterung nicht ab, daher wird fetch im Service Worker umgehängt
 // (der Listener in background.js ruft das globale fetch bei jeder Anfrage neu auf).
 let hfMode = 'mock';
 let hfLog = [];
-const armSw = (mode) => sw.evaluate((mode) => {
+const armSw = (mode) => swEval((mode) => {
   if (!self.__hf) {
     const orig = self.fetch.bind(self);
     self.__hf = { mode, log: [] };
@@ -79,7 +94,8 @@ const armSw = (mode) => sw.evaluate((mode) => {
       self.__hf.log.push(entry);
       if (self.__hf.mode === 'mock') {
         entry.status = 200;
-        return new Response(JSON.stringify({ choices: [{ message: { content: 'MOCK description of the image' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        const content = (prompt || '').includes('MOCK_OPTIONS') ? 'Here are a few alt text options for the image, keeping in mind the context:\n\n**Option 1 (Concise):** Red trail running shoe, side view.\n\n**Option 2 (Detailed):** A bright red trail running shoe with a grippy black sole, shown from the side.' : 'MOCK description of the image';
+        return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
       const r = await orig(url, opts);
       entry.status = r.status;
@@ -90,7 +106,7 @@ const armSw = (mode) => sw.evaluate((mode) => {
   self.__hf.mode = mode;
   self.__hf.log = [];
 }, mode);
-const readSwLog = async () => (hfLog = await sw.evaluate(() => (self.__hf ? self.__hf.log : [])));
+const readSwLog = async () => (hfLog = await swEval(() => (self.__hf ? self.__hf.log : [])));
 // Testseiten unter https://testfall.test/ ausliefern
 let currentHtml = '';
 await context.route('https://testfall.test/**', (route) => {
@@ -161,7 +177,7 @@ for (const c of CASES.filter((c) => !process.env.CASE || c.id.startsWith(process
   await p.fill('#key', 'hf_TESTKEY');
   await p.click('#save');
   await p.waitForFunction(() => document.getElementById('status').textContent.includes('Gespeichert'));
-  const s = await sw.evaluate(() => chrome.storage.local.get(null));
+  const s = await swEval(() => chrome.storage.local.get(null));
   record('e1-einstellungen', 'Einstellungsseite speichert Key und KI-Schalter', { pass: s.hf_api_key === 'hf_TESTKEY' && s.ai_enabled === true && s.mode === 'own', detail: `gespeichert: ai_enabled=${s.ai_enabled}, Key ${s.hf_api_key ? 'vorhanden' : 'fehlt'}` });
   // ─── E2 nur erlaubte Hosts ───────────────────────────────────────────────
   const r = await p.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ type: 'augmentable-xhr', method: 'GET', url: 'https://example.com/' }, ok)));
@@ -192,7 +208,7 @@ const KI_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><tit
   await p.fill('#code', 'aa-test-code-0001');
   await p.click('#save');
   await p.waitForFunction(() => document.getElementById('status').textContent.includes('Gespeichert'));
-  const s = await sw.evaluate(() => chrome.storage.local.get(null));
+  const s = await swEval(() => chrome.storage.local.get(null));
   await p.close();
   record('e5a-zugangscode-einstellungen', 'Einstellungsseite: Zugangscode ist Standard und wird gespeichert', { pass: defaultCode && s.mode === 'code' && s.access_code === 'AA-TEST-CODE-0001' && s.ai_enabled === true, detail: `Standard Zugangscode: ${defaultCode}, gespeichert mode=${s.mode}, Code ${s.access_code}` });
 

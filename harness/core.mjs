@@ -104,8 +104,10 @@ async function aiProxy(req, pageId, ai = CONFIG.AI) {
   }
   if (ai && process.env.AI_MOCK) {
     // Test der Verkabelung ohne echten API-Aufruf
-    const responseText = JSON.stringify({ choices: [{ message: { content: 'MOCK description of the image' } }] });
-    aiLog.push({ ...rec, status: 200, cached: false, mock: true, text: 'MOCK description of the image' });
+    // Prompt mit "MOCK_OPTIONS" (z. B. in figcaption) → Antwort wie gemma-3 mit mehreren Vorschlägen
+    const content = body.includes('MOCK_OPTIONS') ? 'Here are a few alt text options for the image, keeping in mind the context:\n\n**Option 1 (Concise):** Red trail running shoe, side view.\n\n**Option 2 (Detailed):** A bright red trail running shoe with a grippy black sole, shown from the side.' : 'MOCK description of the image';
+    const responseText = JSON.stringify({ choices: [{ message: { content } }] });
+    aiLog.push({ ...rec, status: 200, cached: false, mock: true, text: content });
     return { status: 200, responseText, cached: false, model };
   }
   if (!ai || !process.env.HF_API_KEY) {
