@@ -17,16 +17,9 @@
 3. **Einrichtung** gemeinsam: Erweiterung installieren, Zugangscode eintragen, Panel finden (Tastatur: Tab zum Griff ⠿).
 4. **Aufgabenteil** nach `SCREENREADER-PROTOKOLL.md`.
 5. **Alltagsphase** (1–2 Wochen): normal surfen, AugmentAble an. Kurzes Tagebuch oder Sprachnachricht bei Auffälligkeiten.
-6. **Abschlussgespräch** (20 min): SUS, offene Fragen, „Würden Sie es weiter verwenden?“
+6. **Interview** (45–60 min) nach dem [Interviewleitfaden](INTERVIEWLEITFADEN.md), mit Kurzfragebogen und SUS am Ende.
 7. Codes sperren, Nutzung exportieren (`npm run code -- nutzung > studie/nutzung.txt`).
 
-## Leitfragen Abschlussgespräch
-
-- Wann hat AugmentAble geholfen? Beispiel?
-- Wurde etwas Falsches vorgelesen? Wie gemerkt?
-- Waren die Bildbeschreibungen zu lang, zu kurz, passend?
-- Hat das Panel gestört (Fokus, Ansagen)?
-- Was fehlt?
 
 ## Stichprobe
 
