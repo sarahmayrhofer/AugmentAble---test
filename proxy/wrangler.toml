@@ -24,3 +24,7 @@ CONTACT_EMAIL = "augmentable.jku@gmail.com"
 PRIVACY_UPDATED = "2026-12-02"
 AZURE_ENDPOINT = ""
 AZURE_DEPLOYMENT = ""
+
+# Öffentliche Demo-Seite für Prüfer und Testpersonen (/demo/): Bilder ohne Alt-Text
+[assets]
+directory = "public"
