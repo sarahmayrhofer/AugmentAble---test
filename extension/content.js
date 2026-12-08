@@ -1,5 +1,5 @@
 // AUTOMATISCH ERZEUGT von scripts/build-extension.mjs – nicht von Hand ändern.
-// Quelle: userscript/augmentable.user.js (v141.4, sha256 f1a7bb1173de67f5f4ba5f380f9b411c2f6d97d5fb8728bbfd6c069b799c33a4)
+// Quelle: userscript/augmentable.user.js (v141.4, sha256 e8faeab5afb417ed12a6fde9908283831dbfb98451a7dfc6a8367492ca961245)
 chrome.storage.local.get(null, (store) => {
   store = store || {};
   const PROXY = "https://augmentable-proxy.augmentable.workers.dev";
@@ -650,7 +650,7 @@ chrome.storage.local.get(null, (store) => {
         const opt = t.match(/\*{0,2}option\s*1\b[^:\n]{0,40}:\s*\*{0,2}\s*([\s\S]*?)(?=\s*\*{0,2}option\s*2|\n\s*\n|$)/i);
         if (opt) t = opt[1];
         t = t.split(/\n\s*\n/)[0];
-        t = t.replace(/\*\*|__/g, '').replace(/^[-*•]\s+/, '');
+        t = t.replace(/\*\*|__/g, '').replace(/^\s*(?:[-*•>]\s*)+/, '');
         return norm(t).replace(/^["'„“]+|["'“”]+$/g, '').slice(0, 200);
     }
 

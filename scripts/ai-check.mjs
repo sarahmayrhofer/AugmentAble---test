@@ -42,7 +42,7 @@ function altProblems(t) {
   if (!t || !String(t).trim()) return ['leer'];
   t = String(t).trim();
   if (/\boption\s*\d|here(?:'s| is| are)\b[^.]{0,80}\balt/i.test(t)) p.push('mehrere Vorschläge/Meta-Text');
-  if (/\*\*|^#|\n\s*[-*•]/m.test(t)) p.push('Markdown');
+  if (/\*\*|^#|^>|\n\s*[-*•>]/m.test(t)) p.push('Markdown');
   if (t.length > 125) p.push('über 125 Zeichen');
   if (/^(image|picture|photo|bild|foto) (of|von)\b/i.test(t)) p.push('beginnt mit „Image of“');
   return p;

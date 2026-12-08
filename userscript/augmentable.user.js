@@ -617,7 +617,7 @@
         const opt = t.match(/\*{0,2}option\s*1\b[^:\n]{0,40}:\s*\*{0,2}\s*([\s\S]*?)(?=\s*\*{0,2}option\s*2|\n\s*\n|$)/i);
         if (opt) t = opt[1];
         t = t.split(/\n\s*\n/)[0];
-        t = t.replace(/\*\*|__/g, '').replace(/^[-*•]\s+/, '');
+        t = t.replace(/\*\*|__/g, '').replace(/^\s*(?:[-*•>]\s*)+/, '');
         return norm(t).replace(/^["'„“]+|["'“”]+$/g, '').slice(0, 200);
     }
 
