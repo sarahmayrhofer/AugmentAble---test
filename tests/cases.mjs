@@ -68,6 +68,12 @@ export const CASES = [
       return { pass: w.length === 0, detail: w.length ? w.map((e) => `<${e.tagName.toLowerCase()} title="${e.title}">`).join(', ') : 'kein Warntext in title' }; },
   },
   {
+    id: 'k2-submit-neben-text', kritik: 'K2/K4 Überschreiben (Mutationstest)', titel: 'Submit-Button neben einem Text',
+    erwartung: 'Der Submit-Button behält seinen Standardnamen, übernimmt nicht den Nachbartext und wird nicht fälschlich als „Feld ohne Label“ gemeldet. Gefunden durch Mutationstest.',
+    html: page('<form><p>Newsletter abonnieren</p><input id="t" type="submit"></form>'),
+    check: () => { const el = document.getElementById('t'); const n = __name(el); return { pass: n === 'Submit' && !el.hasAttribute('data-a11y-form') && !el.hasAttribute('data-a11y-label'), detail: `Name: „${n}“, als unbenannt gemeldet: ${el.hasAttribute('data-a11y-label')}` }; },
+  },
+  {
     id: 'k2-submit-behaelt-namen', kritik: 'K2 title-Warntext', titel: 'Submit-Button behält seinen Standardnamen',
     erwartung: 'Der Name bleibt „Submit“ (Browser-Standard) und wird nicht zu „⚠ input[submit] without label“.',
     html: page('<form><input id="t" type="submit"></form>'),
@@ -118,6 +124,12 @@ export const CASES = [
     erwartung: 'Name bleibt „Clear Form“ (v140 macht daraus „Image“).',
     html: page('<form><input id="t" type="image" alt="Clear Form" src="icon.svg"></form>'),
     check: () => { const n = __name(document.getElementById('t')); return { pass: n === 'Clear Form', detail: `Name: „${n}“` }; },
+  },
+  {
+    id: 'k4-title-vor-klasse', kritik: 'K4 Überschreiben (Mutationstest)', titel: 'Button mit title und erratbarer Klasse',
+    erwartung: 'Ein vorhandener title-Name bleibt, auch wenn die CSS-Klasse einen anderen Namen nahelegt („close“ → „Close“). Gefunden durch Mutationstest: Ohne diesen Fall fiel nicht auf, wenn das Skript title nicht als Namen erkennt.',
+    html: page('<button id="t" class="close-icon" title="Dialog schließen"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14" stroke="#000"/></svg></button>'),
+    check: () => { const el = document.getElementById('t'); const n = __name(el); return { pass: n === 'Dialog schließen' && !el.hasAttribute('aria-label'), detail: `Name: „${n}“, aria-label: ${el.getAttribute('aria-label')}` }; },
   },
   {
     id: 'k4-button-title', kritik: 'K4 Überschreiben', titel: 'Icon-Button mit title (AccessGuru #49)',
@@ -188,6 +200,13 @@ export const CASES = [
     erwartung: 'Solange die KI nicht eingeschaltet ist: kein prompt()-Dialog, keine Anfrage an HuggingFace.',
     html: page('<img id="t" src="foto.png" width="300" height="200">'),
     check: () => { const L = window.__augLog; return { pass: L.prompts === 0 && L.gmXhr.length === 0, detail: `prompt(): ${L.prompts}, Anfragen: ${L.gmXhr.length}` }; },
+  },
+  {
+    id: 'k9-key-aber-ki-aus', kritik: 'K9 KI/Datenschutz (Mutationstest)', titel: 'Key gespeichert, KI aber ausgeschaltet',
+    erwartung: 'Auch wenn noch ein Key gespeichert ist (z. B. von früher), geht ohne eingeschaltete KI nichts an HuggingFace. Gefunden durch Mutationstest: Der bisherige Fall hatte keinen Key, konnte also gar nichts senden.',
+    html: page('<img id="t" src="foto.png" width="300" height="200">'),
+    store: { hf_api_key: 'hf_GESPEICHERT', ai_enabled: false },
+    check: async () => { await new Promise((r) => setTimeout(r, 7000)); /* Skript greift alle 6 s ein Bild auf */ const L = window.__augLog; return { pass: L.prompts === 0 && L.gmXhr.length === 0 && !document.getElementById('t').getAttribute('alt'), detail: `prompt(): ${L.prompts}, Anfragen: ${L.gmXhr.length}` }; },
   },
   {
     id: 'k9-dekoratives-bild-im-link', kritik: 'K9 KI', titel: 'Bild in einem Link mit Text',

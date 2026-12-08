@@ -40,7 +40,7 @@ jobs:
       - name: SBERT
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install sentence-transformers==3.3.1
+          pip install sentence-transformers==3.3.1 pycocoevalcap==1.2
       - uses: actions/cache@v4
         with: { path: data/vizwiz, key: data-vizwiz-v1 }
       - run: npm run fetch:vizwiz

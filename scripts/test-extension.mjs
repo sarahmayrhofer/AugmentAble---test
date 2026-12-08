@@ -131,8 +131,9 @@ await context.route('https://testfall.test/**', (route) => {
   return route.abort();
 });
 
-async function openCase(id, html, { ai = false, key = 'TEST_KEY' } = {}) {
-  await setStore(ai ? { ai_enabled: true, mode: 'own', hf_api_key: key } : {});
+async function openCase(id, html, { ai = false, key = 'TEST_KEY', store = null } = {}) {
+  // store: gespeicherte Werte des Testfalls (z. B. Key vorhanden, KI aus), im Modus „eigener Key“
+  await setStore(store ? { mode: 'own', ...store } : ai ? { ai_enabled: true, mode: 'own', hf_api_key: key } : {});
   currentHtml = html;
   await armSw(hfMode);
   const page = await context.newPage();
@@ -168,7 +169,7 @@ const record = (id, titel, res) => { results.push({ id, titel, ...res }); consol
 
 // ─── Testfälle aus tests/cases.mjs ─────────────────────────────────────────
 for (const c of CASES.filter((c) => !process.env.CASE || c.id.startsWith(process.env.CASE))) {
-  const { page, panel } = await openCase(c.id, c.html, { ai: !!c.ai });
+  const { page, panel } = await openCase(c.id, c.html, { ai: !!c.ai, store: c.store });
   if (c.axePanel) {
     await page.evaluate(async (tags) => {
       const r = await window.axe.run({ include: [['#a11y-panel']] }, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });

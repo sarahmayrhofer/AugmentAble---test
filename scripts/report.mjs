@@ -102,6 +102,15 @@ if (pagesRes) {
     table(head, [...Object.entries(count(ann, 'category')).map(([c]) => [c, ...agg(ann.filter((a) => a.category === c))]), ['**gesamt**', ...agg(ann)]]);
     { const z = ann.filter((a) => a.status !== 'nicht zuordenbar'); K.recall = z.length ? ann.filter((a) => a.status === 'behoben').length / z.length : null;
       K.recall_streng = z.length ? z.filter((a) => a.status === 'behoben' && a.buckets.every((b) => b === 'belegt')).length / z.length : null; }
+    // Zuordnung mit axe 4.4.3 (Version der Annotationen): weniger „nicht zuordenbar“
+    { const w = ann.filter((a) => a.status44 !== undefined); const z = w.filter((a) => a.status44 !== 'nicht zuordenbar');
+      if (w.length) {
+        K.zuordenbar44 = `${z.length}/${w.length}`; K.zuordenbar410 = `${w.filter((a) => a.status !== 'nicht zuordenbar').length}/${w.length}`;
+        K.recall44 = z.length ? z.filter((a) => a.status44 === 'behoben').length / z.length : null;
+        K.recall44_streng = z.length ? z.filter((a) => a.status44 === 'behoben' && a.buckets44.every((b) => b === 'belegt')).length / z.length : null;
+        p(`**Zuordnung mit axe ${pagesRes.meta.axe_annotationen || '4.4.3'}** (Version, mit der die Annotationen entstanden): zuordenbar ${K.zuordenbar44} (mit axe ${pagesRes.meta.axe}: ${K.zuordenbar410}); Recall ${pct(z.filter((a) => a.status44 === 'behoben').length, z.length)}, streng ${pct(z.filter((a) => a.status44 === 'behoben' && a.buckets44.every((b) => b === 'belegt')).length, z.length)}.`);
+        p();
+      } }
     const byRule = Object.keys(count(ann, 'rule')).map((r) => [r, ...agg(ann.filter((a) => a.rule === r))]).sort((a, b) => b[1] - a[1]);
     p('<details><summary>Nach Regel</summary>'); p(); table(['Regel', ...head.slice(1)], byRule); p('</details>'); p();
     p('Die 33 semantischen Annotationen des Volldatensatzes sind Teil der 55 Fälle mit Expertenkorrekturen und werden in Abschnitt 4 ausgewertet.');
@@ -169,6 +178,7 @@ if (viz) {
     ['beschrieben', `${s.beschrieben}/${s.n}`, 'Rest: Fehler/keine Antwort'],
     ['Ähnlichkeit KI ↔ Menschen (Mittel)', fmt(s.sim_mean, 3) + ci('sim_mean'), `Obergrenze Mensch ↔ Mensch: **${fmt(s.human_ceiling, 3)}**${ci('human_ceiling')}`],
     ...(s.ki_minus_mensch != null ? [['Differenz KI − Mensch (gepaart je Bild)', fmt(s.ki_minus_mensch, 3) + ci('ki_minus_mensch'), 'Intervall enthält 0 → kein nachweisbarer Unterschied']] : []),
+    ...(s.cider != null ? [['CIDEr-D KI (Standardmetrik VizWiz)', fmt(s.cider, 3) + ci('cider'), `Mensch gegen dieselben 4 Referenzen: **${fmt(s.cider_human, 3)}**${ci('cider_human')}; Differenz${ci('cider_ki_minus_mensch')}`]] : []),
     ['Ähnlichkeit KI ↔ bester menschlicher Text', fmt(s.sim_max, 3) + ci('sim_max'), ''],
     ['Stabilität (Lauf 1 ↔ Lauf 2)', fmt(s.stability, 3) + ci('stability'), `n = ${s.n_stability}; 1,0 = identisch`],
     ['deutsche Seite → deutscher Alt-Text', `${s.de_deutsch}/${s.de_n}`, `englisch: ${s.de_englisch}`],

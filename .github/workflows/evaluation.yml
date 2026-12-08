@@ -63,6 +63,25 @@ jobs:
         if: always()
         with: { name: smoke-results, path: results/ }
 
+  mutation:
+    # Mutationstests: erkennen die Testfälle eingebaute Fehler? (bei jedem Push, parallel zum Smoke-Test)
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env: { CONCURRENCY: '4' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:mutation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-results
+          path: results/mutation.*
+
   full:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04  # Playwright 1.56 unterstützt Ubuntu 26 (neues ubuntu-latest) nicht
@@ -86,7 +105,7 @@ jobs:
       - name: SBERT
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install sentence-transformers==3.3.1
+          pip install sentence-transformers==3.3.1 pycocoevalcap==1.2
       - uses: actions/cache@v4
         with:
           path: |
@@ -128,7 +147,7 @@ jobs:
             npm run report
             echo "::endgroup::"
           done
-          if [ "${{ inputs.script }}" = "both" ]; then npm run compare; fi
+          if [ "${{ inputs.script }}" = "both" ]; then npm run compare; npm run paired; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

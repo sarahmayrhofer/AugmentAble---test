@@ -182,6 +182,8 @@ const pages = await pool(todo, CONFIG.CONCURRENCY, async (file) => {
     const o = await openPage(browser, { pageId: file, baseUrl, html });
     context = o.context; const page = o.page;
     r.before = await runAxe(page, { phase: 'before' });
+    // axe 4.4.3 (Version der AccessGuru-Annotationen): nur für deren Zuordnung, gleiche Element-Marker
+    r.before44 = await runAxe(page, { phase: 'before', engine: 'axe44' }).catch(() => null);
     const snap = await page.evaluate(SNAPSHOT_NAMES, CANDIDATES);
     r.langBefore = snap.lang;
     const fr = snap.text.replace(/\s+/g, ' ').length >= 200 ? franc(snap.text) : 'und';
@@ -189,12 +191,15 @@ const pages = await pool(todo, CONFIG.CONCURRENCY, async (file) => {
     const { injectError } = await injectAugmentAble(page);
     r.injectError = injectError;
     r.after = await runAxe(page, { phase: 'after' });
+    r.after44 = r.before44 ? await runAxe(page, { phase: 'after', engine: 'axe44' }).catch(() => null) : null;
     r.panel = await runAxe(page, { phase: 'panel', only: '#a11y-panel' }).catch(() => []);
     Object.assign(r, await page.evaluate(ANALYZE));
     // reparierte Knoten = vorher verletzt (evalId), nachher nicht mehr für dieselbe Regel
     const afterKeys = new Set(r.after.filter((n) => n.evalId).map((n) => n.rule + '|' + n.evalId));
     const fixedIds = [...new Set(r.before.filter((n) => n.evalId && !afterKeys.has(n.rule + '|' + n.evalId)).map((n) => n.evalId))];
-    const src = await page.evaluate(FIX_SOURCES, fixedIds);
+    const fixed44 = r.before44 && r.after44 ? (() => { const ak = new Set(r.after44.filter((n) => n.evalId).map((n) => n.rule + '|' + n.evalId)); return r.before44.filter((n) => n.evalId && !ak.has(n.rule + '|' + n.evalId)); })() : [];
+    const src = await page.evaluate(FIX_SOURCES, [...new Set([...fixedIds, ...fixed44.map((n) => n.evalId)])]);
+    r.fixed44 = fixed44.map((n) => { const s = src[n.evalId] || { src: 'Element entfernt', bucket: 'ungeprüft' }; return { rule: n.rule, evalId: n.evalId, bucket: s.bucket }; });
     r.fixed = r.before.filter((n) => n.evalId && !afterKeys.has(n.rule + '|' + n.evalId)).map((n) => {
       let s = src[n.evalId] || { src: 'Element entfernt', bucket: 'ungeprüft' };
       if (n.rule === 'html-has-lang' || n.rule === 'valid-lang') {
@@ -211,7 +216,22 @@ const pages = await pool(todo, CONFIG.CONCURRENCY, async (file) => {
 
   // Annotierte Violations dieser Seite
   if (!r.failed) {
+    const match = (v, before, fixed) => {
+      const els = splitAffected(v.affected_html_elements);
+      const beforeNodes = before.filter((n) => n.rule === v.violation_name);
+      const matched = els.map((h) => {
+        const nh = norm(h);
+        const hit = beforeNodes.find((n) => norm(n.html) === nh) || beforeNodes.find((n) => norm(n.html).slice(0, 120) === nh.slice(0, 120));
+        return hit ? hit.evalId : null;
+      });
+      const fixedSet = new Map(fixed.filter((f) => f.rule === v.violation_name).map((f) => [f.evalId, f]));
+      const m = matched.filter(Boolean);
+      const fixedM = m.filter((id) => fixedSet.has(id));
+      const status = !m.length ? 'nicht zuordenbar' : fixedM.length === m.length ? 'behoben' : fixedM.length ? 'teilweise' : 'nicht behoben';
+      return { matched: m.length, fixed: fixedM.length, status, buckets: fixedM.map((id) => fixedSet.get(id).bucket) };
+    };
     r.annotations = (annByPage.get(file) || []).filter((v) => v.violation_category !== 'Semantic').map((v) => {
+      const a44 = r.before44 && r.after44 ? match(v, r.before44, r.fixed44) : null;
       const els = splitAffected(v.affected_html_elements);
       const beforeNodes = r.before.filter((n) => n.rule === v.violation_name);
       const matched = els.map((h) => {
@@ -228,7 +248,8 @@ const pages = await pool(todo, CONFIG.CONCURRENCY, async (file) => {
       else if (fixedM.length) status = 'teilweise';
       else status = 'nicht behoben';
       const buckets = fixedM.map((id) => fixedSet.get(id).bucket);
-      return { rule: v.violation_name, category: v.violation_category, impact: v.violation_impact, n: els.length, matched: m.length, fixed: fixedM.length, status, buckets };
+      return { rule: v.violation_name, category: v.violation_category, impact: v.violation_impact, n: els.length, matched: m.length, fixed: fixedM.length, status, buckets,
+        ...(a44 ? { status44: a44.status, matched44: a44.matched, buckets44: a44.buckets } : {}) };
     });
   }
   process.stdout.write(r.failed ? 'x' : r.injectError ? '!' : '.');
@@ -239,6 +260,7 @@ console.log();
 
 // schlanke Speicherung: Knotenlisten auf Regel+Marker reduzieren
 for (const p of pages) {
+  delete p.before44; delete p.after44; delete p.fixed44;
   for (const k of ['before', 'after', 'panel']) if (p[k]) p[k] = p[k].map(({ rule, impact, evalId, marker, html }) => ({ rule, impact, evalId, marker, html: html.slice(0, 160) }));
 }
 saveJson('pages.json', { meta: meta(), pagesDir: path.relative(process.cwd(), pagesDir), snapshot: existsSync(path.join(pagesDir, '_snapshot.json')) ? JSON.parse(readFileSync(path.join(pagesDir, '_snapshot.json'), 'utf8')).created : null, pages, ai: aiLog });

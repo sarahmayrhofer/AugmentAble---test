@@ -38,7 +38,7 @@ const results = [];
 for (const c of cases) {
   const row = { id: c.id, kritik: c.kritik, titel: c.titel, erwartung: c.erwartung };
   for (const [name, script] of Object.entries(versions)) {
-    const { page, context } = await openPage(browser, { pageId: `test-${c.id}-${name}`, baseUrl: `https://testfall.test/${c.id}/`, html: c.html, ai: !!c.ai, extraRoutes: { 'foto.png': FOTO, 'icon.png': FOTO } });
+    const { page, context } = await openPage(browser, { pageId: `test-${c.id}-${name}`, baseUrl: `https://testfall.test/${c.id}/`, html: c.html, ai: !!c.ai, store: c.store, extraRoutes: { 'foto.png': FOTO, 'icon.png': FOTO } });
     const { injectError } = await injectAugmentAble(page, { raw: script.raw, ai: !!c.ai });
     await page.evaluate(HELPERS);
     await page.evaluate((e) => { window.__injectError = e; }, injectError);

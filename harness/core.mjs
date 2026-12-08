@@ -43,6 +43,11 @@ export const USERSCRIPT_SHA256 = createHash('sha256').update(USERSCRIPT_RAW).dig
 export const USERSCRIPT_VERSION = (USERSCRIPT_RAW.match(/@version\s+(\S+)/) || [])[1];
 const AXE_SRC = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 export const AXE_VERSION = require('axe-core/package.json').version;
+// axe 4.4.3 = Version, mit der die AccessGuru-Annotationen entstanden sind; nur für deren Zuordnung (window.axe44)
+const AXE44_SRC = readFileSync(require.resolve('axe-core-44/axe.min.js'), 'utf8');
+export const AXE44_VERSION = require('axe-core-44/package.json').version;
+const AXE44_WRAP = `(function(){ var keep = window.axe; ${AXE44_SRC}
+; window.axe44 = window.axe; window.axe = keep; })();`;
 
 // AI_MODELS=a,b,c ersetzt die Modellliste des Skripts (z. B. um Ersatzmodelle auf VizWiz zu vergleichen)
 export function loadScript(name) {
@@ -68,12 +73,14 @@ function userscriptSource(raw = USERSCRIPT_RAW, ai = CONFIG.AI) {
 }
 
 // Läuft vor jedem Seitenskript. Bildet Tampermonkey nach und protokolliert alles.
-const SHIM = (aiEnabled) => {
+// cfg: { ai, store } – store gibt einzelne gespeicherte Werte vor (z. B. Key vorhanden, KI aber aus)
+const SHIM = (cfg) => {
+  const aiEnabled = !!cfg.ai, store = cfg.store || {};
   const log = { gmXhr: [], prompts: 0, gmSet: [] };
   window.__augLog = log;
   window.__augShim = {
     // KI-Modus = Nutzer:in hat zugestimmt (v141: ai_enabled) und einen Key hinterlegt
-    GM_getValue: (k, d) => (k === 'hf_api_key' ? (aiEnabled ? 'HARNESS_PLACEHOLDER' : '') : k === 'ai_enabled' ? aiEnabled : d),
+    GM_getValue: (k, d) => (k in store ? store[k] : k === 'hf_api_key' ? (aiEnabled ? 'HARNESS_PLACEHOLDER' : '') : k === 'ai_enabled' ? aiEnabled : d),
     GM_setValue: (k, v) => { log.gmSet.push(k); },
     GM_xmlhttpRequest: (details) => {
       // Anfrage ohne Bilddaten mitschreiben (Prompt, Modell) – für Tests des KI-Pfads
@@ -150,14 +157,14 @@ export async function launch() {
  * Öffnet eine Seite. html wird unter baseUrl ausgeliefert (Origin bleibt erhalten).
  * offline: alle anderen Requests werden abgebrochen (außer extraRoutes).
  */
-export async function openPage(browser, { pageId, baseUrl, html, extraRoutes = {}, ai = CONFIG.AI }) {
+export async function openPage(browser, { pageId, baseUrl, html, extraRoutes = {}, ai = CONFIG.AI, store = {} }) {
   const context = await browser.newContext({ bypassCSP: true, viewport: { width: 1280, height: 900 }, locale: 'en-US' });
   const page = await context.newPage();
   const errors = [];
   const blocked = [];
   page.on('pageerror', (e) => errors.push({ msg: String(e.message || e), fromScript: /augmentable\.user\.js/.test(e.stack || '') }));
   await page.exposeFunction('__augXhr', (req) => aiProxy(req, pageId, ai));
-  await page.addInitScript(SHIM, ai);
+  await page.addInitScript(SHIM, { ai, store });
   const main = new URL(baseUrl).href;
   await page.route('**/*', async (route) => {
     const req = route.request();
@@ -176,6 +183,7 @@ export async function openPage(browser, { pageId, baseUrl, html, extraRoutes = {
     if (!/Timeout/.test(String(e))) throw e;
   });
   await page.evaluate(AXE_SRC);
+  await page.evaluate(AXE44_WRAP);
   return { page, context, errors, blocked };
 }
 
@@ -214,10 +222,10 @@ export async function injectAugmentAble(page, { raw = USERSCRIPT_RAW, ai = CONFI
  * Injektion wiedergefunden wird (Selektoren verschieben sich, sobald der Skip-Link
  * als erstes body-Kind eingefügt wird).
  */
-export async function runAxe(page, { phase, only = null }) {
-  return page.evaluate(async ({ tags, phase, only }) => {
+export async function runAxe(page, { phase, only = null, engine = 'axe' }) {
+  return page.evaluate(async ({ tags, phase, only, engine }) => {
     const ctx = only ? { include: [only] } : { exclude: [['#a11y-panel']] };
-    const res = await window.axe.run(ctx, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
+    const res = await window[engine].run(ctx, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
     let n = window.__evalSeq || 0;
     const out = [];
     for (const v of res.violations) {
@@ -237,7 +245,7 @@ export async function runAxe(page, { phase, only = null }) {
     }
     window.__evalSeq = n;
     return out;
-  }, { tags: CONFIG.AXE_TAGS, phase, only });
+  }, { tags: CONFIG.AXE_TAGS, phase, only, engine });
 }
 
 /** Einfache Worker-Queue */
@@ -254,6 +262,7 @@ export function meta() {
     created: new Date().toISOString(),
     userscript: { name: SCRIPT, version: USERSCRIPT_VERSION, sha256: USERSCRIPT_SHA256 },
     axe: AXE_VERSION,
+    axe_annotationen: AXE44_VERSION,
     chromium: null,
     config: { ...CONFIG, HF_KEY_PRESENT: !!process.env.HF_API_KEY, AI_MOCK: !!process.env.AI_MOCK },
     aiIntervalPatched: CONFIG.AI ? `6000 → ${CONFIG.AI_INTERVAL_MS} ms` : null,

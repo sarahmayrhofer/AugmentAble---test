@@ -22,10 +22,11 @@ Eine Testumgebung für das Userscript **AugmentAble**. Sie prüft das Skript geg
 ## Sechs Arten zu testen
 
 ### 1. Testfälle je Kritikpunkt (automatisch, etwa 1 Minute)
-31 kleine Testseiten, je eine pro Problem, zum Beispiel „Label umschließt Feld“, „Link in SVG“ oder „deutsche Seite ohne lang“. Beide Versionen laufen dagegen.
+34 kleine Testseiten, je eine pro Problem, zum Beispiel „Label umschließt Feld“, „Link in SVG“ oder „deutsche Seite ohne lang“. Beide Versionen laufen dagegen.
 - **Bei jedem Push** automatisch: *Actions → Evaluation → letzter Lauf → Summary*
 - Lokal: `npm test` (nur ein Kritikpunkt: `CASE=k4 npm test`)
 - Eigene Fälle ergänzen: in [`tests/cases.mjs`](tests/cases.mjs) einen Eintrag mit `html` und `check` anlegen
+- **Mutationstests** (`npm run test:mutation`, bei jedem Push): 14 typische Fehler werden ins Skript eingebaut; die Testfälle müssen jeden erkennen. Nicht erkannte Fehler zeigen Lücken in den Testfällen.
 
 ### 2. KI-Check (echte HuggingFace-Aufrufe, etwa 2 Minuten)
 *Actions → **KI-Check** → Run workflow.* Jedes Modell der Fallback-Kette beschreibt drei Testbilder über den echten Skriptpfad. Das Ergebnis zeigt pro Modell, ob es antwortet, den HTTP-Status, die Antwortzeit und die erzeugten Alt-Texte.
@@ -48,7 +49,7 @@ Voraussetzung sind die Secrets `HF_API_KEY` und `AA_E2E_CODE` (eigener Zugangsco
 | `pages_source` | `darus` = gespeicherte Seiten des Datensatzes. `live` = alle URLs heute neu abrufen. |
 | `limit` | z. B. `20` für einen Probelauf |
 
-Ergebnis: In der Summary stehen `COMPARE.md` (v140 ↔ v141) und je Version ein `REPORT.md`. Unter *Artifacts* liegen alle Rohdaten, CSVs und Bewertungsblätter. VizWiz-Kennzahlen stehen mit 95-%-Bootstrap-Intervall im Report.
+Ergebnis: In der Summary stehen `COMPARE.md` (v140 ↔ v141), `PAIRED.md` (gepaarter Vergleich je Seite mit 95-%-Intervallen, getrennt nach Entwicklungs- und zurückgehaltener Testmenge) und je Version ein `REPORT.md`. Hypothesen und Kennzahlen sind vorab festgelegt: [studie/PRAEREGISTRIERUNG.md](studie/PRAEREGISTRIERUNG.md). Unter *Artifacts* liegen alle Rohdaten, CSVs und Bewertungsblätter. VizWiz-Kennzahlen stehen mit 95-%-Bootstrap-Intervall im Report.
 
 ### 4. Spielwiese (von Hand, im Browser mit Tampermonkey)
 Eine Übersichtsseite listet alle Testfälle mit ihrer Erwartung, jeder Fall hat eine eigene Seite.

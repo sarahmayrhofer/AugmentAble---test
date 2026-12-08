@@ -19,6 +19,7 @@ const rows = [
   ['2 Kontrast', 'Variante B (Hintergrund am Elternelement): behoben (AA)', a.kontrast_B?.behoben_aa, b.kontrast_B?.behoben_aa, 'mehr'],
   ['3 AccessGuru', 'Recall annotierte Violations (axe)', pc(a.recall), pc(b.recall), 'höher'],
   ['3 AccessGuru', 'Recall streng (nur inhaltlich belegte Namen)', pc(a.recall_streng), pc(b.recall_streng), 'höher'],
+  ['3 AccessGuru', 'mit axe 4.4 zugeordnet: zuordenbar / Recall / streng', `${v(a.zuordenbar44)} / ${pc(a.recall44)} / ${pc(a.recall44_streng)}`, `${v(b.zuordenbar44)} / ${pc(b.recall44)} / ${pc(b.recall44_streng)}`, 'höher'],
   ['3 AccessGuru', 'Semantik: vom Skript veränderte Fälle / näher an Experten / weiter weg', `${v(a.sem_veraendert)} / ${v(a.sem_naeher)} / ${v(a.sem_weiter)}`, `${v(b.sem_veraendert)} / ${v(b.sem_naeher)} / ${v(b.sem_weiter)}`, 'weiter weg = 0'],
   ['3 AccessGuru', 'Präzision gesetzter Labels (streng / großzügig)', `${pc(a.praezision_streng)} / ${pc(a.praezision_grosszuegig)}`, `${pc(b.praezision_streng)} / ${pc(b.praezision_grosszuegig)}`, 'höher'],
   ['4 Schaden', 'title-Attribute mit Warntext (davon als Name vorgelesen)', `${v(a.warntext_title)} (${v(a.warntext_als_name)})`, `${v(b.warntext_title)} (${v(b.warntext_als_name)})`, '0'],

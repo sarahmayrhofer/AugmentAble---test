@@ -53,6 +53,38 @@ for it in data["items"]:
     rows.append(row)
 
 ok = [r for r in rows if r.get("alt")]
+
+# CIDEr-D (Standardmetrik der VizWiz-Captioning-Challenge), fair gegen Menschen verglichen:
+# Für jede der 5 menschlichen Beschreibungen i wird sie selbst und der KI-Text gegen die übrigen
+# 4 Referenzen bewertet (Leave-one-out), dann über i gemittelt. So haben KI und Mensch dieselbe
+# Zahl an Referenzen. CIDEr bevorzugt kurze, wortgleiche Texte; SBERT bleibt die Hauptmetrik.
+def _tok(t):
+    return " ".join(re.findall(r"[a-z0-9]+", (t or "").lower()))
+
+def cider_loo(items):
+    try:
+        from pycocoevalcap.cider.cider import Cider
+    except Exception as e:  # noqa
+        print("⚠ pycocoevalcap fehlt – CIDEr übersprungen:", e, file=sys.stderr)
+        return None
+    items = [r for r in items if r.get("alt") and len(r["captions"]) >= 5]
+    if not items:
+        return None
+    per_ai = {k: [] for k in range(len(items))}
+    per_hu = {k: [] for k in range(len(items))}
+    for i in range(5):
+        gts = {k: [_tok(c) for j, c in enumerate(r["captions"][:5]) if j != i] for k, r in enumerate(items)}
+        _, ai = Cider().compute_score(gts, {k: [_tok(r["alt"])] for k, r in enumerate(items)})
+        _, hu = Cider().compute_score(gts, {k: [_tok(r["captions"][i])] for k, r in enumerate(items)})
+        for k in range(len(items)):
+            per_ai[k].append(float(ai[k]))
+            per_hu[k].append(float(hu[k]))
+    for k, r in enumerate(items):
+        r["cider"] = statistics.mean(per_ai[k])
+        r["cider_human"] = statistics.mean(per_hu[k])
+    return True
+
+CIDER = cider_loo(ok)
 de = [r for r in rows if "de_lang" in r]
 def m(k, rs):
     v = [r[k] for r in rs if r.get(k) is not None]
@@ -79,12 +111,17 @@ summary = {
     "laenge_median": statistics.median([r["len"] for r in ok]) if ok else None,
     "ueber_125_zeichen": sum(1 for r in ok if r["len"] > 125),
     "beginnt_mit_image_of": sum(1 for r in ok if re.match(r"^(an? )?(image|picture|photo) of", r["alt"], re.I)),
+    "cider": m("cider", ok) if CIDER else None,
+    "cider_human": m("cider_human", ok) if CIDER else None,
     "ci95": {
         "sim_mean": ci([r.get("sim_mean") for r in ok]),
         "sim_max": ci([r.get("sim_max") for r in ok]),
         "human_ceiling": ci([r["human_ceiling"] for r in rows]),
         "stability": ci([r.get("stability") for r in ok]),
         "ki_minus_mensch": ci(diff),
+        "cider": ci([r.get("cider") for r in ok]) if CIDER else None,
+        "cider_human": ci([r.get("cider_human") for r in ok]) if CIDER else None,
+        "cider_ki_minus_mensch": ci([r["cider"] - r["cider_human"] for r in ok if "cider" in r]) if CIDER else None,
         "methode": "Bootstrap, 2000 Ziehungen, Perzentil, Seed 7",
     },
     "ki_minus_mensch": round(statistics.mean(diff), 3) if diff else None,
