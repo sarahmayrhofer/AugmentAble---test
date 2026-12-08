@@ -58,4 +58,6 @@ jobs:
       - run: node scripts/compare-models.mjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: modellvergleich-${{ github.run_number }}, path: results/modelle/ }
+        with:
+          name: modellvergleich-${{ github.run_number }}
+          path: results/modelle/
