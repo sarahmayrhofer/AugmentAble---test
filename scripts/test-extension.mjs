@@ -267,7 +267,15 @@ if (process.env.AA_E2E_CODE) {
     const page = await context.newPage();
     await page.goto('https://testfall.test/e6-proxy-' + Date.now() + '/', { waitUntil: 'load' });
     const t0 = Date.now();
-    while (Date.now() - t0 < 60000 && !(await page.evaluate(() => { const i = document.getElementById('t'); return !!i.getAttribute('data-ai-done') || /pausiert|Zugangscode/i.test((document.getElementById('a11y-panel') || {}).textContent || ''); }))) await page.waitForTimeout(500);
+    // warten, bis die erste Proxy-Antwort da ist (Status oder Fehler) und das Bild fertig ist bzw. die KI pausiert
+    while (Date.now() - t0 < 60000) {
+      await readSwLog();
+      const answered = hfLog.length && hfLog.every((l) => l.status || l.error);
+      const done = await page.evaluate(() => !!document.getElementById('t').getAttribute('data-ai-done') || /pausiert/i.test((document.getElementById('a11y-panel') || {}).textContent || ''));
+      if (answered && (done || hfLog.some((l) => l.status && l.status !== 200))) break;
+      await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(500);
     await readSwLog();
     const st = await page.evaluate(() => ({ alt: document.getElementById('t').getAttribute('alt'), model: document.getElementById('t').getAttribute('data-ai-model'), panel: (document.getElementById('a11y-panel') || {}).textContent || '' }));
     await page.close();
