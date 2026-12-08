@@ -41,7 +41,9 @@ const cfgFile = path.join(ROOT, 'proxy', 'config.json');
 const cfg = existsSync(cfgFile) ? JSON.parse(readFileSync(cfgFile, 'utf8')) : {};
 const PROXY = String(process.env.PROXY_URL ?? cfg.url ?? '').replace(/\/+$/, '');
 if (PROXY && !/^https:\/\/[^/]+$/.test(PROXY)) throw new Error(`Proxy-URL muss https://host ohne Pfad sein: ${PROXY}`);
-const hosts = [...connect, ...(PROXY ? [new URL(PROXY).hostname] : [])];
+// EXTRA_HOSTS nur für Tests (z. B. echter Proxy im Ende-zu-Ende-Test e6)
+const extra = String(process.env.EXTRA_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean);
+const hosts = [...connect, ...(PROXY ? [new URL(PROXY).hostname] : []), ...extra];
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });

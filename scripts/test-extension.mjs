@@ -30,7 +30,7 @@ const EXT = path.join(ROOT, 'results', 'extension-test', which);
 const TEST_PROXY = 'https://proxy.augmentable.test'; // Test-Adresse; Anfragen dorthin beantwortet der Mock
 // Für E6 leitet der Service Worker Anfragen an TEST_PROXY an den echten Proxy weiter
 const REAL_PROXY = process.env.PROXY_URL_E2E || JSON.parse(readFileSync(path.join(ROOT, 'proxy', 'config.json'), 'utf8')).url;
-execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-extension.mjs')], { env: { ...process.env, SCRIPT: which, EXT_OUT: path.relative(ROOT, EXT), PROXY_URL: TEST_PROXY }, stdio: 'inherit' });
+execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-extension.mjs')], { env: { ...process.env, SCRIPT: which, EXT_OUT: path.relative(ROOT, EXT), PROXY_URL: TEST_PROXY, EXTRA_HOSTS: process.env.AA_E2E_CODE ? new URL(REAL_PROXY).hostname : '' }, stdio: 'inherit' });
 
 function png(w, h) {
   const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -105,7 +105,8 @@ const armSw = (mode) => swEval(([mode, realProxy, testProxy]) => {
       // Modus 'proxy': Test-Adresse → echter Proxy (E6)
       const target = self.__hf.mode === 'proxy' && u.startsWith(testProxy) ? realProxy + u.slice(testProxy.length) : url;
       entry.target = String(target);
-      const r = await orig(target, opts);
+      let r;
+      try { r = await orig(target, opts); } catch (e) { entry.error = String(e && e.message || e); throw e; }
       entry.status = r.status;
       entry.body = (await r.clone().text()).slice(0, 300);
       return r;
@@ -270,14 +271,14 @@ if (process.env.AA_E2E_CODE) {
     await readSwLog();
     const st = await page.evaluate(() => ({ alt: document.getElementById('t').getAttribute('alt'), model: document.getElementById('t').getAttribute('data-ai-model'), panel: (document.getElementById('a11y-panel') || {}).textContent || '' }));
     await page.close();
-    return { ...st, calls: hfLog.map((l) => ({ target: l.target, status: l.status, body: l.status === 200 ? undefined : l.body })) };
+    return { ...st, calls: hfLog.map((l) => ({ target: l.target, status: l.status, error: l.error, body: l.status === 200 ? undefined : l.body })) };
   };
   const ok = await runE6(process.env.AA_E2E_CODE.trim().toUpperCase());
   const first = ok.calls[0] || {};
   const hosts = ok.calls.every((c) => (c.target || '').startsWith(REAL_PROXY));
   record('e6a-proxy-echt', 'Ende-zu-Ende: Erweiterung → echter Proxy → Modell → Alt-Text', {
     pass: !!ok.alt && first.status === 200 && hosts,
-    detail: ok.alt ? `✅ ${ok.model || '?'}: "${ok.alt}" (HTTP ${first.status}, ${ok.calls.length} Anfrage(n))` : `kein Alt-Text; Antworten: ${ok.calls.map((c) => c.status + (c.body ? ' ' + c.body.slice(0, 120) : '')).join(', ') || 'keine'}`,
+    detail: ok.alt ? `✅ ${ok.model || '?'}: "${ok.alt}" (HTTP ${first.status}, ${ok.calls.length} Anfrage(n))` : `kein Alt-Text; Antworten: ${ok.calls.map((c) => (c.status || c.error) + (c.body ? ' ' + c.body.slice(0, 120) : '')).join(', ') || 'keine'}`,
   });
   const bad = await runE6('AA-FALSCH-0000-0000');
   record('e6b-proxy-falscher-code', 'Echter Proxy lehnt falschen Zugangscode ab (401), Bild bleibt ohne erfundenen Alt-Text', {
