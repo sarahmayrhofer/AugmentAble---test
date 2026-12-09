@@ -30,6 +30,7 @@ const MUTANTS = [
   { id: 'ki-falsche-sprache', fehler: 'Prompt verlangt auf deutschen Seiten Englisch', find: "de:'German'", repl: "de:'English'" },
   { id: 'name-title-ignorieren', fehler: 'Ein vorhandener title-Name wird nicht erkannt und überschrieben', find: "if (norm(el.getAttribute('title'))) return true;", repl: '' },
   { id: 'submit-ueberschreiben', fehler: 'Submit-Buttons gelten als unbenannt', find: "if (t === 'submit' || t === 'reset') return true;", repl: '' },
+  { id: 'panel-ohne-css-schutz', fehler: 'Seiten-CSS schlägt ins Panel durch', find: "{ all: revert; }", repl: '{ }' },
 ];
 
 function png(w, h) {

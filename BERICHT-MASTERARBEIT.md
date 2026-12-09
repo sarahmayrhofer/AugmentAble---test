@@ -1,20 +1,20 @@
 # AugmentAble – Bericht zu Evaluation, Tests und Auslieferung
 
-Stand: 8. Dezember 2026 · Userscript/Erweiterung v141.4 (Chrome Web Store: v141.3 in Prüfung) · Repository `sarahmayrhofer/AugmentAble---test`
+Stand: 9. Dezember 2026 · Userscript/Erweiterung v141.6 (Chrome Web Store: v141.3 in Prüfung) · Repository `sarahmayrhofer/AugmentAble---test`
 
-Dieser Bericht fasst zusammen, wie AugmentAble seit der ersten Evaluation weiterentwickelt, geprüft und ausgeliefert wurde. Alle Zahlen stammen aus der automatisierten Testumgebung dieses Repositorys und lassen sich über die angegebenen GitHub-Actions-Läufe nachvollziehen (Abschnitt 9).
+Dieser Bericht fasst zusammen, wie AugmentAble seit der ersten Evaluation weiterentwickelt, geprüft und ausgeliefert wurde. Alle Zahlen stammen aus der automatisierten Testumgebung dieses Repositorys und lassen sich über die angegebenen GitHub-Actions-Läufe nachvollziehen (Abschnitt 8). Hypothesen, Kennzahlen und Entscheidungsregeln wurden am 8.12.2026 **vor** der Hauptevaluation festgelegt (`studie/PRAEREGISTRIERUNG.md`).
 
 ---
 
 ## 1. Zusammenfassung
 
-- **Korrektheit:** Die korrigierte Version besteht alle **30 Testfälle** zu den Kritikpunkten des Betreuers, die ursprüngliche Version v140 nur 6. Dieselben Testfälle laufen zusätzlich gegen die echte Chrome-Erweiterung.
-- **KI-Bildbeschreibung:** Auf 100 Fotos blinder Menschen (VizWiz) liegt die Ähnlichkeit zwischen KI-Text und menschlichen Beschreibungen bei **0,575**. Das ist auf dem Niveau, mit dem Menschen untereinander übereinstimmen (0,557). Deutsche Seiten erhalten deutsche Alt-Texte (**20/20**).
-- **Kontrast:** Alle **293** Fälle unter AA werden behoben, **0** verschlechtert (v140: 262 behoben, 25 verschlechtert).
-- **Weniger Schaden:** Überschriebene vorhandene Namen sinken von **1536 auf 21**, Warntexte im `title` von **1027 auf 0**, Verstöße des eigenen Panels von **1147 auf 9** (seit v141.3 voraussichtlich 0, siehe 4.5).
-- **Recall gegen AccessGuru:** sinkt nach axe von 18,1 % auf 10,9 %, bleibt **streng gemessen aber gleich** (5,3 % → 5,1 %). Der Rückgang entsteht, weil v141 keine Platzhalter-Namen („Button“, „Link“) mehr setzt, die axe als „behoben“ zählt (Abschnitt 4.4).
-- **Auslieferung:** AugmentAble läuft als Chrome-Erweiterung (Manifest V3) und wurde am 8.12.2026 im Chrome Web Store eingereicht (nicht gelistet). Ein Proxy (Cloudflare Worker) ermöglicht Testpersonen den KI-Zugang über einen **Zugangscode**, ohne eigenes KI-Konto.
-- **Neu gefunden und behoben** (KI-Check 8.12.2026): Das Ersatzmodell gemma-3 antwortet mit einer Liste von Vorschlägen statt einem Alt-Text. v141.4 bereinigt solche Antworten, ein eigener Testfall sichert das ab.
+- **Präregistrierte Hypothesen** (maßgeblich ist die zurückgehaltene Testmenge, 174 Seiten): **7 von 11 bestätigt**, 3 nicht bestätigt, 1 nur berichtet. Nicht bestätigt sind H3 (neue Verstöße), H4 (Kontrast) und H5 (A/AA-Delta). Bei allen dreien liegt die Differenz zugunsten von v141 oder um 0, das Intervall ist auf 174 Seiten aber zu breit für die festgelegte Grenze. Auf allen 573 Seiten sind H4 und H5 erfüllt. Kein Ergebnis zeigt, dass v141 bei einer Hauptkennzahl schlechter ist (Abschnitt 4.0).
+- **Weniger Schaden:** Warntexte im `title` sinken von 1,79 auf **0** je Seite, Verstöße des eigenen Panels von 2,32 auf 0,15 je Seite (seit v141.6 voraussichtlich 0). Überschriebene Namen sinken von 4,67 auf 1,70 je Seite. Im Live-Netz geht der größte Teil davon nicht auf das Skript zurück (Abschnitt 4.5).
+- **KI-Bildbeschreibung:** Auf 100 VizWiz-Fotos ist der KI-Text den menschlichen Beschreibungen so nah wie Menschen untereinander: Differenz **+0,019 [−0,003; +0,039]**, Äquivalenzgrenze −0,03 eingehalten. CIDEr-D: KI 0,806, Mensch 0,777. Deutsche Seiten bekommen deutsche Alt-Texte (20/20), die Stabilität zwischen zwei Läufen liegt bei 0,87.
+- **Kontrast:** Alle 293 Fälle unter AA werden behoben, 0 verschlechtert (v140: 262 behoben, 25 verschlechtert). Seit v141.5 wird der tatsächlich gezeichnete Hintergrund verwendet. Damit sinken neue AA-Kontrastmeldungen von 0,51 auf 0,27 je Seite.
+- **Recall gegen AccessGuru:** Nach axe sinkt er (20,1 % → 13,7 % auf der Testmenge). **Streng gemessen bleibt er gleich** (6,1 % → 6,0 %). Der Rückgang kommt daher, dass v141 keine Platzhalter-Namen wie „Button“ mehr setzt, die axe als behoben zählt.
+- **Testqualität:** Die korrigierte Version besteht alle **35 Testfälle**, v140 besteht 7. Ein Mutationstest belegt, dass die Testfälle typische Fehler erkennen: Alle nicht äquivalenten Mutationen werden gefunden. Ein Ende-zu-Ende-Test läuft über den echten Proxy und das echte Modell, ohne Cache-Treffer.
+- **Auslieferung:** Chrome-Erweiterung (Manifest V3), am 8.12.2026 im Chrome Web Store eingereicht (nicht gelistet). Testpersonen nutzen die KI über einen Proxy mit **Zugangscode**.
 
 ---
 
@@ -39,85 +39,117 @@ Dieser Bericht fasst zusammen, wie AugmentAble seit der ersten Evaluation weiter
 
 | Komponente | Umsetzung | Ort im Repository |
 |---|---|---|
-| Userscript (einzige Quelle der Logik) | Tampermonkey-Skript, v140 → v141.4 | `userscript/` |
+| Userscript (einzige Quelle der Logik) | Tampermonkey-Skript, v140 → v141.6 | `userscript/` |
 | Chrome-Erweiterung | Manifest V3, aus dem Userscript erzeugt; `GM_*`-Funktionen werden auf `chrome.storage` und einen Service Worker abgebildet | `scripts/build-extension.mjs`, `extension/` |
 | Proxy | Cloudflare Worker mit D1-Datenbank: Zugangscodes, Tages- und Monatslimit, Cache (nur Hash und Text, keine Bilder), Datenschutzseite | `proxy/` |
-| Store-Paket | Icons, Screenshots, Werbekachel und ZIP werden automatisch erzeugt | `scripts/build-store.mjs`, `store/` |
+| Studienunterlagen | Präregistrierung, Interviewleitfaden, Screenreader-Protokoll, Handbewertung | `studie/` |
 
-**Datenschutz:** Ohne KI verlässt nichts den Browser. Mit KI werden das verkleinerte Bild (max. 512 px) und ein kurzer Seitenkontext (max. 200 Zeichen) übertragen. Der Proxy speichert pro Code nur Zähler und im Cache einen SHA-256-Hash mit der erzeugten Beschreibung. Die Datenschutzerklärung liegt unter `https://augmentable-proxy.augmentable.workers.dev/datenschutz`.
+**Datenschutz:** Ohne KI verlässt nichts den Browser. Mit KI werden das verkleinerte Bild (max. 512 px) und ein kurzer Seitenkontext (max. 200 Zeichen) übertragen. Der Proxy speichert pro Code nur Zähler und im Cache einen SHA-256-Hash mit der erzeugten Beschreibung.
 
 ### Versionen
 
 | Version | Wesentliche Änderungen |
 |---|---|
 | v140 | Stand der ersten Evaluation |
-| v141 / v141.2 | Korrekturen K1–K10 nach dem Betreuer-Feedback (siehe `BETREUER-FEEDBACK.md`), KI opt-in, Modellliste nach KI-Check |
-| v141.3 | Panel verschiebbar (Maus, Touch, Tastatur), Farben und Logo wie augmentable.eu bei AAA-Kontrast; im Chrome Web Store eingereicht |
+| v141 / v141.2 | Korrekturen K1–K10 nach dem Betreuer-Feedback (`BETREUER-FEEDBACK.md`), KI opt-in |
+| v141.3 | Panel verschiebbar, Farben wie augmentable.eu, AAA-Kontrast; im Store eingereicht |
 | v141.4 | Bereinigung von KI-Antworten mit mehreren Vorschlägen |
+| v141.5 | Kontrast: Hintergrund wie gezeichnet (`elementsFromPoint`), auch aus Geschwister-Elementen wie Cookie-Dialogen; Submit-Buttons gelten als benannt (Mutationstest) |
+| v141.6 | Panel gegen Seiten-CSS abgeschirmt (nach der Hauptevaluation, siehe 4.5) |
 
 ---
 
-## 3. Testmethodik
+## 3. Methodik
 
-Es gibt sechs Arten von Tests. Die ersten drei laufen automatisch bei jedem Push.
+### 3.1 Testarten
 
-| # | Test | Was geprüft wird | Wann | Dauer |
-|---|---|---|---|---|
-| 1 | **Testfälle je Kritikpunkt** | 30 kleine Seiten, je eine erwartete Eigenschaft (z. B. „Kontrast danach ≥ 4,5:1“, „vorhandener Name bleibt“), gegen v140 und v141 | jeder Push | ~1 min |
-| 2 | **Chrome-Erweiterung** | dieselben 30 Fälle mit der echten Erweiterung in Chromium, dazu Einstellungsseite, Sperre fremder Hosts, KI-Pfad mit eigenem Key und mit Zugangscode über den Proxy (KI simuliert) | jeder Push | ~3 min |
-| 3 | **Proxy** | 14 Fälle: fehlender/falscher/gesperrter Code, Limits, Cache, Bereinigung der Anfrage, Azure-Umschaltung, Datenschutzseite | jeder Push | < 1 min |
-| 4 | **KI-Check** | echte Aufrufe an jedes Modell der Ersatzkette, verfügbare Modelle beim Anbieter, seit v141.4 auch Brauchbarkeit der Antworten; danach Erweiterung mit echtem Aufruf | manuell / bei Modelländerung | ~5 min |
-| 5 | **Volle Evaluation** | 569 Seiten des AccessGuru-Benchmarks vorher/nachher mit axe-core 4.10.3, Recall gegen 3.376 annotierte Verstöße, 55 semantische Fälle gegen Expertenkorrekturen, Kontrastfälle, VizWiz-Stichprobe (n = 100) | manuell | 20–120 min |
-| 6 | **Manuell** | Spielwiese im Browser, Screenreader (NVDA), blinde Bewertungsbögen (`rating_sheet.csv`, `manual_review_sample.csv`), Testpersonen | nach Bedarf | – |
+| # | Test | Was geprüft wird | Wann |
+|---|---|---|---|
+| 1 | **Testfälle je Kritikpunkt** | 35 kleine Seiten mit je einer erwarteten Eigenschaft (z. B. „Kontrast danach ≥ 4,5:1“, „vorhandener Name bleibt“), gegen v140 und v141 | jeder Push |
+| 2 | **Mutationstest** | 15 absichtlich eingebaute typische Fehler; mindestens ein Testfall muss jeden erkennen | jeder Push |
+| 3 | **Chrome-Erweiterung** | dieselben Testfälle mit der echten Erweiterung in Chromium, dazu Einstellungsseite, Sperre fremder Hosts, KI-Pfad (simuliert) | jeder Push |
+| 4 | **Proxy** | 14 Fälle: Codes, Limits, Cache, Bereinigung, Azure-Umschaltung, Datenschutzseite | jeder Push |
+| 5 | **KI-Check** | echte Aufrufe an jedes Modell der Ersatzkette mit Prüfung der Brauchbarkeit; Ende-zu-Ende über den echten Proxy mit eigenem CI-Zugangscode: je Lauf ein neues Bild (Cache-Fehlschlag, Modell wird wirklich gefragt), dann dasselbe Bild (Cache-Treffer), dann falscher Code (401) | manuell / bei Modelländerung |
+| 6 | **Volle Evaluation** | AccessGuru-Seiten vorher/nachher mit axe-core 4.10.3; Recall gegen die annotierten Verstöße; VizWiz (n = 100, zwei Läufe) | manuell |
+| 7 | **Modellvergleich** | dieselbe VizWiz-Stichprobe mit jedem Ersatzmodell | manuell |
+| 8 | **Mit Menschen** | Handbewertung, Screenreader-Protokoll, Interviews mit blinden und sehbeeinträchtigten Nutzer:innen (`studie/`) | vorbereitet, noch nicht durchgeführt |
 
-**Simulierte und echte KI:** Die Tests 1–3 simulieren die KI-Antwort (Mock), damit sie schnell, kostenlos und reproduzierbar sind. Echte Aufrufe laufen in den Tests 4 und 5 sowie bei der manuellen Prüfung des Proxys.
+### 3.2 Statistik und Datenaufteilung
+
+- **Gepaart je Seite:** v140 und v141 laufen auf denselben Seiten. Verglichen wird die Differenz je Seite.
+- **Intervalle:** 95-%-Bootstrap über Seiten (Cluster = Seite), 2000 Ziehungen, Seed 7. Für VizWiz wird über Bilder gebootstrappt.
+- **Testmenge:** 30 % der Seiten, fest über einen Hash des Dateinamens (`scripts/paired.mjs`). Ab dem 8.12.2026 wird an diesen Seiten nicht mehr entwickelt. Maßgeblich für die Hypothesen ist die Testmenge, die Gesamtmenge wird ergänzend berichtet.
+- **Zwei axe-Versionen:** Die AccessGuru-Annotationen entstanden mit axe 4.4. Deshalb wird jede Annotation zusätzlich mit axe 4.4.3 zugeordnet, und beide Recall-Werte werden berichtet.
+- **Bildbeschreibung:** SBERT-Ähnlichkeit (all-MiniLM-L6-v2) zu den 5 menschlichen Beschreibungen. Als Obergrenze dient die Ähnlichkeit eines Menschen zu den anderen 4. Dazu CIDEr-D, die übliche Metrik für VizWiz-Captions. Für einen fairen Vergleich werden KI und Mensch dabei gegen dieselben 4 Referenzen bewertet (leave-one-out).
 
 ---
 
 ## 4. Ergebnisse
 
-Quelle, soweit nicht anders angegeben: volle Evaluation vom 1.12.2026 (Lauf 46724297190, v140 gegen v141.2, KI an, 569 Seiten). Die Änderungen in v141.3 und v141.4 betreffen nur das Panel und die Bereinigung der KI-Antwort. Die übrigen Kennzahlen ändern sie nicht.
+Quelle, soweit nicht anders angegeben: präregistrierte Hauptevaluation vom 9.12.2026 (Lauf 48186319442, v140 gegen v141.5, KI an, Netz live, 573 auswertbare Seiten, davon 174 in der Testmenge).
 
-### 4.1 Testfälle je Kritikpunkt
+### 4.0 Präregistrierte Hypothesen
 
-| Version | bestanden |
+Bewertet auf der Testmenge (n = 174 Seiten), Differenz v141 − v140 [95-%-Intervall].
+
+| Nr | Hypothese | Ergebnis Testmenge | Regel | Urteil | alle 573 Seiten |
+|---|---|---|---|---|---|
+| H1 | weniger überschriebene Namen | −2,80 [−4,91; −1,22] je Seite | Intervall < 0 | **bestätigt** | −2,97 [−4,70; −1,68] |
+| H2 | keine Warntexte im `title` | v141: 0,00 | = 0 | **bestätigt** | 0,00 |
+| H3 | nicht mehr neue Verstöße (ohne AA→AAA) | +0,57 [−1,03; +3,02] | obere Grenze ≤ 0,5 | **nicht bestätigt** (zu unpräzise) | +0,20 [−1,21; +1,56] |
+| H4 | keine neuen AA-Kontrastverstöße | −0,06 [−0,42; +0,25] | obere Grenze ≤ 0,05 | **nicht bestätigt** (zu unpräzise) | −0,23 [−0,49; −0,02], erfüllt |
+| H5 | mindestens so viele A/AA-Verstöße behoben | −2,40 [−6,34; +0,56] | obere Grenze ≤ 0 | **nicht bestätigt** (knapp) | −5,61 [−8,61; −2,91], erfüllt |
+| H6 | strenger Recall unverändert | −0,1 P. [−0,6; +0,3] | Intervall enthält 0 oder > 0 | **bestätigt** | −0,1 P. [−0,4; +0,1] |
+| H7 | KI so nah an Menschen wie Menschen untereinander (SBERT) | +0,019 [−0,003; +0,039] | untere Grenze ≥ −0,03 | **bestätigt** | – |
+| H8 | dasselbe mit CIDEr-D | KI 0,806 [0,664; 0,948], Mensch 0,777; Differenz [−0,123; +0,173] | nur berichtet | **kein Unterschied nachweisbar** | – |
+| H9 | Alt-Text in der Sprache der Seite | 20/20 | ≥ 19/20 | **bestätigt** | – |
+| H10 | KI stabil | 0,872 [0,849; 0,893], n = 100 | Mittel ≥ 0,7 | **bestätigt** | – |
+| H11 | Zuordnung mit axe 4.4 ändert H6 nicht; mehr Annotationen zuordenbar | strenger Recall −0,5 P. [−1,4; +0,4]; zuordenbar 1398 statt 2446 | gleiche Aussage und mehr zuordenbar | **teilweise**: gleiche Aussage, aber *weniger* zuordenbar | – |
+
+**Deutung:**
+- H3–H5 sind nicht widerlegt. Die Punktschätzer liegen bei H4 und H5 zugunsten von v141, bei H3 nahe 0. Auf 174 Seiten sind die Intervalle aber breiter als die vorab gewählten Grenzen. Die Grenzen waren für diese Stichprobengröße streng gewählt. Das ist ein Befund über die Teststärke, kein Hinweis auf Schaden.
+- H11: axe 4.4.3 findet auf den heutigen Seiten weniger annotierte Elemente wieder als axe 4.10.3. Die Annahme, dass die ältere Version besser passt, trifft nicht zu. Die Schlussfolgerung zum strengen Recall bleibt mit beiden Versionen gleich.
+- **Nicht präregistriert, explorativ:** Das gesamte axe-Delta (alle Regeln, auch AAA und Best Practice) ist auf der Testmenge schlechter (+4,03 [+1,48; +7,90]). Auf A/AA beschränkt ist es besser. Der Unterschied entsteht in den AAA- und Best-Practice-Regeln, vor allem durch Texte, die nach der Korrektur AA erfüllen und deshalb erst unter der AAA-Regel gemeldet werden (4.3). Eine Aufschlüsselung je Regel auf der Testmenge steht noch aus.
+
+### 4.1 Testfälle und Mutationstest
+
+| Version | Testfälle bestanden |
 |---|---|
-| v140 | 6/30 |
-| v141.4 | **30/30** |
+| v140 | 7/35 |
+| v141.6 | **35/35** |
 
-Die 24 Fälle, die v140 nicht besteht, decken die Kritikpunkte K1–K10 ab: Kontrast auf dunklem Grund, Warntext im `title`, Platzhalter-Namen, überschriebene Namen, `aria-label` auf `<a>` ohne `href`, versteckte SVG-Links, falsches `lang`, Absturz bei ungewöhnlichen IDs, KI ohne Zustimmung, Barrieren im eigenen Panel und die Vorschlagslisten aus 4.2.
+Die Testfälle decken die Kritikpunkte K1–K10 ab: Kontrast auf dunklem Grund und mit Hintergrund in Eltern- oder Geschwister-Elementen, Warntext im `title`, Platzhalter-Namen, überschriebene Namen, `aria-label` auf `<a>` ohne `href`, versteckte SVG-Links, falsches `lang`, Absturz bei ungewöhnlichen IDs, KI ohne Zustimmung (auch mit gespeichertem Key), Vorschlagslisten der KI und Barrieren im eigenen Panel, auch auf Seiten mit globalem CSS.
+
+**Mutationstest** (`npm run test:mutation`): 15 Mutationen bauen je einen typischen Fehler ein, zum Beispiel „Kontrastschwelle 3 statt 4,5“, „nur Elternkette als Hintergrund“, „KI ohne Zustimmung“, „falsche Sprache im Prompt“, „vorhandenes `title` ignorieren“ oder „Panel ohne CSS-Schutz“. Eine Mutation ist äquivalent: Sie ändert das Verhalten nicht und wird nicht gezählt. Alle übrigen werden erkannt. Zwei Lücken hat der Mutationstest gefunden und durch neue Testfälle geschlossen: „Submit-Button neben Text“ (dabei wurde ein echter Fehler gefunden) und „Key gespeichert, KI aus“.
 
 ### 4.2 KI-Bildbeschreibung
 
-**Qualität (VizWiz, n = 100, SBERT all-MiniLM-L6-v2, Kosinus):**
+**VizWiz, Standardmodell Qwen3-VL-30B** (n = 100, alle 100 Bilder zweimal ohne Cache):
 
 | Kennzahl | Wert | Einordnung |
 |---|---|---|
 | beschrieben | 100/100 | |
-| Ähnlichkeit KI ↔ menschliche Beschreibungen | **0,575** | Mensch ↔ Mensch: 0,557 |
-| Ähnlichkeit KI ↔ bester menschlicher Text | 0,70 | |
-| Stabilität (zwei Läufe, n = 20) | 0,85 | 1,0 = identisch |
+| SBERT KI ↔ Menschen | 0,576 [0,551; 0,600] | Mensch ↔ Mensch: 0,557 [0,535; 0,580] |
+| Differenz KI − Mensch (gepaart je Bild) | +0,019 [−0,003; +0,039] | äquivalent (H7) |
+| CIDEr-D | 0,806 [0,664; 0,948] | Mensch gegen dieselben 4 Referenzen: 0,777 |
+| Stabilität (Lauf 1 ↔ Lauf 2) | 0,872 [0,849; 0,893] | 1,0 = identisch |
 | deutsche Seite → deutscher Alt-Text | 20/20 | v140: 0/20 (Prompt fest englisch) |
-| Länge (Median) | 83 Zeichen | über 125 Zeichen: 3 |
+| Länge (Median) / über 125 Zeichen | 82 Zeichen / 2 | |
 | beginnt mit „Image of …“ | 0 | |
 
-**Gegen Expertenkorrekturen (AccessGuru-Bildfälle, n = 6):** Ähnlichkeit 0,48–0,94. Am niedrigsten ist sie bei einem Infografik-Fall, in dem die Expert:innen nur „Solar Panels“ schreiben und die KI das ganze Bild beschreibt.
+**Modellvergleich** (Lauf 48186325598, gleiche Stichprobe):
 
-**KI-Check vom 8.12.2026** (echte Aufrufe, drei Testbilder):
+| Modell | beschrieben | SBERT [95 %] | KI − Mensch | CIDEr-D | deutsch auf de-Seite |
+|---|---|---|---|---|---|
+| Qwen/Qwen3-VL-30B-A3B-Instruct (Standard) | 100/100 | 0,579 [0,555; 0,602] | +0,022 [+0,002; +0,040] | 0,802 | 20/20 |
+| google/gemma-4-26B-A4B-it | 100/100 | 0,567 [0,543; 0,592] | +0,010 [−0,010; +0,028] | 0,628 | 20/20 |
+| google/gemma-3-27b-it (derzeit 1. Ersatz) | 100/100 | 0,533 [0,504; 0,562] | −0,024 [−0,049; −0,001] | 0,777 | 17/20 |
 
-| Modell (Ersatzkette) | Antwort (HTTP 200) | Rohantwort brauchbar | gesetzter Alt-Text brauchbar (v141.4) | Ø Antwortzeit |
-|---|---|---|---|---|
-| Qwen/Qwen3-VL-30B-A3B-Instruct (Standard) | 3/3 | **3/3** | 3/3 | 1,2–2,0 s |
-| google/gemma-3-27b-it (1. Ersatz) | 3/3 | **0/3** (Vorschlagsliste, Markdown, zu lang) | 3/3 nach Bereinigung | 2,2–2,5 s |
-| CohereLabs/aya-vision-32b (2. Ersatz) | 0/1 (HTTP 400: Anbieter nicht freigeschaltet) | – | – | – |
+Ein Vorlauf mit Kimi-K3.1 beschrieb nur 18/100 Bilder. Auf dieser Grundlage wäre **gemma-4 der bessere erste Ersatz**: gleich gute SBERT-Werte, 20/20 deutsch. Seine CIDEr-Werte sind niedriger, weil seine Texte länger sind (Median 94 Zeichen), und CIDEr bevorzugt kurze Texte. gemma-3 liegt bei SBERT knapp unter der menschlichen Obergrenze und liefert nur nach Bereinigung brauchbare Texte (Vorschlagslisten, siehe 5).
 
-Beispiel gemma-3, Rohantwort: *„Here are a few alt text options for the W3C logo, keeping in mind the context … **Option 1 (Concise):** W3C logo: …“*. Nach der Bereinigung: *„W3C logo: blue "W3" and black "C" with a registered trademark symbol.“*
+**Ende-zu-Ende über den echten Proxy** (KI-Check, Lauf 48169504271): neues Bild beschrieben (Cache-Fehlschlag), dasselbe Bild aus dem Cache, falscher Code abgelehnt. Insgesamt 40/40 Prüfungen.
 
-**Erkenntnis für die Methodik:** Eine Prüfung nur auf HTTP 200 hätte gemma als voll funktionsfähig gewertet. In Version v141.3 wäre bei jedem Ausfall von Qwen ein unbrauchbarer Text im `alt` gelandet und vom Screenreader vorgelesen worden. Seit dem 8.12.2026 prüft der KI-Check deshalb auch das Format der Antwort.
-
-Die Erweiterung besteht im selben Lauf **36/36** Prüfungen, darunter einen echten KI-Aufruf über den Service Worker.
-
-Unter den aktuell angebotenen Bildmodellen liefern `google/gemma-4-26B-A4B-it` und `moonshotai/Kimi-K3.1-Pro` brauchbare Alt-Texte. Einige andere antworten mit HTTP 200, aber ohne Text (`null`). Das bestätigt, dass HTTP 200 allein kein Qualitätsmerkmal ist.
+**Auf echten Seiten** (live): Die KI ersetzt nichtssagende Alt-Texte wie Dateinamen („Regional Councils.jpg“) oder „Logo“ durch Beschreibungen. Das ist beabsichtigt, wird in 4.5 aber als „überschriebener Name“ mitgezählt. Ob diese Beschreibungen auf echten Seiten passen, misst bisher nur der Vergleich mit 6 Expertenkorrekturen (Ähnlichkeit 0,48–0,94). Die Handbewertung steht aus.
 
 ### 4.3 Kontrast
 
@@ -125,49 +157,52 @@ Unter den aktuell angebotenen Bildmodellen liefern `google/gemma-4-26B-A4B-it` u
 |---|---|---|
 | Fälle unter AA behoben | 262 | **293** (alle) |
 | verschlechtert | 25 | **0** |
-| Hintergrund am Elternelement erkannt (Variante B) | 0 | 293 |
+| neue AA-Kontrastmeldungen je Seite (alle Seiten) | 0,51 | **0,27** (−0,23 [−0,49; −0,02]) |
 
-v141 bestimmt den tatsächlichen Hintergrund über die Elternkette, einschließlich Transparenz, und hellt auf dunklem Grund auf, statt abzudunkeln.
+v141 bestimmt den Hintergrund so, wie er gezeichnet wird (`elementsFromPoint`). Das schließt Transparenz und Hintergründe aus Geschwister-Elementen ein. Auf dunklem Grund hellt v141 auf, statt abzudunkeln. Die Änderung in v141.5 folgte einer Fehleranalyse der 71 neuen AA-Meldungen aus dem Vorlauf: 26 davon waren Knöpfe im Google-Cookie-Dialog, deren Farbe in einem darunterliegenden Geschwister-Element steckt.
 
-**Nebenwirkung:** Von 2.165 neuen `color-contrast-enhanced`-Meldungen (AAA) sind 1.840 Elemente, die vorher AA verfehlten und jetzt AA erfüllen. Diese meldet axe erst nach der Korrektur unter der AAA-Regel. Das ist eine Verbesserung. Dazu kommen 71 neue AA-Meldungen an Elementen, deren Farbe das Skript geändert hat. Sie sollten einzeln untersucht werden (Abschnitt 6).
+**Nebenwirkung:** Texte, die vorher AA verfehlten und nachher AA erfüllen, meldet axe danach unter der AAA-Regel `color-contrast-enhanced`. Deshalb werden „neue Verstöße“ ohne diese Aufrücker gezählt (H3).
 
 ### 4.4 AccessGuru: Recall und Präzision
 
-| Kennzahl | v140 | v141 |
+| Kennzahl (Testmenge) | v140 | v141 | Differenz [95 %] |
+|---|---|---|---|
+| Recall (axe 4.10) | 20,1 % | 13,7 % | −6,4 P. [−9,5; −3,6] |
+| Recall streng (nur inhaltlich belegte Namen) | 6,1 % | 6,0 % | −0,1 P. [−0,6; +0,3] |
+| Recall, Zuordnung mit axe 4.4 | 11,7 % | 7,9 % | −3,8 P. [−7,3; −0,7] |
+| Recall streng, Zuordnung mit axe 4.4 | 1,6 % | 1,2 % | −0,5 P. [−1,4; +0,4] |
+
+| Kennzahl (alle Seiten) | v140 | v141 |
 |---|---|---|
-| Recall (axe) | 18,1 % | 10,9 % |
-| Recall streng (nur inhaltlich belegte Namen) | 5,3 % | 5,1 % |
-| Präzision gesetzter Labels: streng / großzügig | 54,2 % / 60,9 % | 39,6 % / 100 % |
+| Präzision gesetzter Labels: streng / großzügig | 53,9 % / 61,7 % | 38,0 % / 100 % |
 | semantische Fälle: verändert / näher an Experten / weiter weg | 8 / 2 / 4 | 0 / 0 / 0 |
 
-**Deutung:** Der Recall nach axe sinkt, weil v140 viele Elemente mit Platzhaltern wie „Button“ oder „Link“ benannt hat. axe zählt das als behoben, für Screenreader-Nutzer ist es aber keine Information. Im AccessGuru-Sinn entsteht damit sogar eine neue semantische Violation. Der strenge Recall, der nur Namen aus inhaltlichen Quellen zählt, bleibt mit 5,3 % bzw. 5,1 % praktisch gleich.
+**Deutung:** Der Recall nach axe sinkt, weil v140 viele Elemente mit Platzhaltern wie „Button“ oder „Link“ benennt. axe zählt das als behoben, Screenreader-Nutzer:innen gewinnen dadurch aber keine Information. Im AccessGuru-Sinn entsteht damit sogar eine neue semantische Violation. Der strenge Recall bleibt gleich (H6). Absolut ist er mit 6 % niedrig: Beide Versionen beheben nur einen kleinen Teil der annotierten Verstöße inhaltlich.
 
-Am besten behebt v141 `tabindex` (100 %), `color-contrast` (88 %), `html-has-lang` (68 % streng) und `landmark-unique` (47 % streng).
-
-**Offene Schwäche:** 235 Buttons und 79 Links benennt v141 noch aus CSS-Klassennamen, zum Beispiel `btn-close` → „btn close“. Diese Namen sind *ungeprüft*. Die großzügige Präzision von 100 % setzt voraus, dass sie korrekt sind. Die echte Präzision muss die Handbewertung in `manual_review_sample.csv` zeigen.
+**Offene Schwäche:** v141 benennt Buttons und Links teilweise aus CSS-Klassennamen (`btn-close` → „btn close“). Die großzügige Präzision von 100 % setzt voraus, dass diese Namen korrekt sind. Die echte Präzision kann nur die Handbewertung zeigen (`studie/HANDBEWERTUNG.md`).
 
 ### 4.5 Schäden und Nebenwirkungen
 
-| Kennzahl | v140 | v141 |
-|---|---|---|
-| `title` mit Warntext (davon als Name vorgelesen) | 1027 (192) | **0** |
-| vorhandene Namen überschrieben oder entfernt | 1536 | **21** |
-| `lang` gesetzt / davon falsche Sprache | 52 / 2 | 29 / 0 |
-| `aria-label` auf `<a>` ohne `href` | 269 | 0 |
-| Verstöße des eingeblendeten Panels | 1147 | 9 |
-| Seiten mit Skriptabsturz | 1 | 0 |
+| Kennzahl (alle Seiten) | v140 | v141 | Differenz je Seite [95 %] |
+|---|---|---|---|
+| `title` mit Warntext | 1,79 je Seite (1025) | **0** | −1,79 [−2,28; −1,36] |
+| vorhandene Namen überschrieben oder entfernt | 4,67 je Seite (2675) | 1,70 je Seite (974) | −2,97 [−4,70; −1,68] |
+| `lang` gesetzt / davon falsche Sprache | 48 / 2 | 32 / 1 | |
+| `aria-label` auf `<a>` ohne `href` | 275 | 0 | |
+| Verstöße des eingeblendeten Panels | 2,32 je Seite (1334) | 0,15 je Seite (86) | −2,17 [−2,24; −2,11] |
+| Seiten mit Skriptabsturz | 1 | 0 | |
 
-Die 9 Panel-Verstöße betrafen den Kontrast der alten violetten Farben. Seit v141.3 erreichen alle Texte im Panel mindestens 7:1 (AAA), die meisten 9–12:1. Der Testfall `k10-panel-barrierefrei` meldet keine Verstöße. Die volle Evaluation mit v141.3+ steht noch aus.
+**Überschriebene Namen im Live-Netz:** Von den 974 Fällen bei v141 stammen 711 von drei Seiten (npr.org, samsung.com, lenovo.com), die ihren Inhalt nach dem Laden selbst umbauen. Dort verschwinden unter v140 fast gleich viele Namen (713). Das ist Seitendynamik, nicht Skriptwirkung. Weitere 97 sind Dateinamen oder Platzhalter-Alt-Texte, die die KI beabsichtigt ersetzt (4.2). Durch das Skript gesetzte `aria-label` oder versteckte SVGs verursachen 15 Fälle. Die übrigen rund 150 verteilen sich auf wenige Seiten, darunter Karussells, die zwischen den Messungen weiterlaufen. Sie wurden nicht einzeln geprüft. Der gepaarte Vergleich ist von der Seitendynamik nicht verzerrt, weil sie beide Versionen gleich trifft. Der Offline-Lauf (Lauf 48273217094) misst dieselbe Kennzahl ohne Live-Inhalte.
 
-Von den 21 überschriebenen Namen stammen 6 aus gesetztem `aria-label`, etwa wenn ein Platzhalter „e.g. John“ das Label „First Name“ ersetzt (deeplearning.ai) oder doppelte Labels zusammengefasst werden (hackaday.com). 15 sind indirekte Änderungen auf zwei Seiten: Bei boomplay.com fließt der neu gesetzte Name eines Schließen-Knopfs („Close“) in den Namen der umgebenden Überschrift ein, bei smh.com.au ändern sich Namen von SVG-Grafiken.
+**Panel:** Die 86 Meldungen betreffen 11 Seiten, deren globales CSS (z. B. `div { background: … }`, `span { color: … }`) ins Panel durchschlägt. Der Einzeltestfall konnte das nicht zeigen, weil seine Seite kein solches CSS hat. v141.6 schirmt das Panel ab. Der neue Testfall `k10-panel-seiten-css` schlägt ohne die Änderung mit 10 Verstößen fehl und besteht mit ihr. Diese Änderung erfolgte nach der präregistrierten Auswertung und ist dort protokolliert.
 
 ### 4.6 Erweiterung und Proxy
 
-| Test | Ergebnis (Commit df7421b, eingereichte Version) |
+| Test | Ergebnis |
 |---|---|
-| Erweiterung in Chromium | 34/34 (v141.4 mit echtem KI-Aufruf: 36/36) |
+| Erweiterung in Chromium (Push-CI, Commit db1a9ed) | 39/39 |
 | Proxy | 14/14 |
-| Proxy live, mit echtem Foto | Beschreibung in ~3 s, gleiches Bild aus dem Cache in 0,36 s, falscher Code abgelehnt |
+| Ende-zu-Ende über den echten Proxy (KI-Check) | 40/40, Cache-Fehlschlag und Cache-Treffer getrennt geprüft |
 | Testperson (eigener Code) | 2 Bilder beschrieben, Anfragen im Proxy protokolliert |
 
 ---
@@ -176,77 +211,88 @@ Von den 21 überschriebenen Namen stammen 6 aus gesetztem `aria-label`, etwa wen
 
 | Problem | Gefunden durch | Behebung |
 |---|---|---|
-| gemma-3 liefert „Here are a few alt text options … Option 1 …“, der ganze Text würde zum Alt-Text | KI-Check 8.12. | `cleanAlt()` nimmt nur die erste Option und entfernt Markdown (v141.4); Testfall `k9-mehrere-vorschlaege` |
-| KI-Check wertete solche Antworten als „erfolgreich“ | Durchsicht der Rohantworten | KI-Check prüft jetzt die Brauchbarkeit (Format, Länge, „Image of“) |
-| Erweiterungs-Test stürzte gelegentlich ab („reading 'local'“), weil der Service Worker noch nicht bereit war | KI-Check-Lauf | Test wartet auf den Service Worker (`swEval`) |
-| Panel-Kontrast unter AAA (9 Verstöße) | volle Evaluation | neue Farben, ≥ 7:1 (v141.3) |
-| Tests liefen unter Windows nicht (`c:\c:\…`) | lokale Ausführung | `fileURLToPath` im Harness |
-| GitHub-Runner auf Ubuntu 26: Playwright 1.56 nicht installierbar | Workflow-Fehler | Runner auf Ubuntu 24.04 festgelegt |
-| Wikimedia verweigert den Bild-Download durch KI-Anbieter | Proxy-Test | betrifft nur Bilder, die als URL gesendet werden; die Erweiterung sendet bevorzugt die verkleinerte Data-URL |
+| gemma-3 liefert „Here are a few alt text options … Option 1 …“ als Alt-Text | KI-Check | `cleanAlt()` (v141.4), Testfall `k9-mehrere-vorschlaege` |
+| KI-Check wertete solche Antworten als „erfolgreich“ | Durchsicht der Rohantworten | KI-Check prüft jetzt die Brauchbarkeit |
+| 71 neue AA-Kontrastmeldungen, 26 davon im Google-Cookie-Dialog | Fehleranalyse (Entwicklungsmenge) | Hintergrund über `elementsFromPoint` (v141.5), Testfall `k1-hintergrund-geschwister` |
+| Submit-Button neben Text übernahm den Nachbartext als Namen | Mutationstest | Submit/Reset gelten als benannt (v141.5), Testfall `k2-submit-neben-text` |
+| Panel-Kontrast auf Seiten mit globalem CSS | Hauptevaluation | Panel abgeschirmt (v141.6), Testfall `k10-panel-seiten-css` |
+| Harness brach auf 9 Seiten ab (`reading 'startsWith'`) | Evaluation | Harness liest `title` als Attribut; Smoke-Test „Seiten-Evaluation ohne Abbruch“ |
+| Auswertung brach ab („ci is not defined“) | Evaluation | Dateien mit Windows-Zeilenenden wurden beim Patchen nicht verändert; behoben |
+| Proxy-Test wäre auch mit einem Cache-Treffer bestanden | kritische Durchsicht | je Lauf ein neues Bild; Cache-Status aus dem Header `X-AugmentAble-Cache` |
 
 ---
 
-## 6. Bewertung der Tests und Verbesserungsvorschläge
+## 6. Kritische Einordnung
 
-### Umgesetzt
-1. **Brauchbarkeit statt nur Erreichbarkeit** im KI-Check (siehe oben).
-2. **Testfall für Vorschlagslisten** über eine steuerbare Mock-Antwort (`MOCK_OPTIONS`), im Userscript-Harness und in der Erweiterung.
-3. **Robuster Erweiterungs-Test** (Warten auf den Service Worker).
-4. **Tests unter Windows lauffähig**, optional mit dem installierten Chrome (`PW_CHANNEL=chrome`).
+### 6.1 Was nach der kritischen Durchsicht umgesetzt wurde
 
-### Empfohlen, nach Priorität
+| Einwand | Umsetzung |
+|---|---|
+| Kennzahlen wurden nach Kenntnis der Ergebnisse gewählt | Präregistrierung mit Entscheidungsregeln vor dem Hauptlauf; Änderungen danach protokolliert |
+| Entwickelt und gemessen auf denselben Seiten | zurückgehaltene Testmenge (30 %) |
+| Nur Mittelwerte, keine Unsicherheit | gepaarter Bootstrap je Seite, Intervalle für alle Hauptkennzahlen und VizWiz |
+| Benchmark mit anderer axe-Version annotiert | zusätzliche Zuordnung mit axe 4.4.3 |
+| Nur ein selbst gewähltes Ähnlichkeitsmaß | zusätzlich CIDEr-D, fair gegen dieselben Referenzen wie der Mensch |
+| Testfälle selbst geschrieben, Empfindlichkeit unbekannt | Mutationstest |
+| Proxy-Test könnte nur den Cache prüfen | Cache-Fehlschlag und -Treffer getrennt |
+| Ersatzmodelle ungeprüft | Modellvergleich auf derselben Stichprobe |
+| Wirkung der KI auf echten Seiten nicht gemessen (offline) | Hauptlauf im Live-Netz, Offline-Lauf ergänzend |
 
-| Prio | Vorschlag | Warum |
+### 6.2 Was offen bleibt
+
+1. **Keine vollständig unberührte Testmenge.** Die Testmenge wurde erst am 8.12.2026 festgelegt. In früheren Entwicklungsphasen waren alle Seiten sichtbar, auch die der heutigen Testmenge. Ein Teil der Korrekturen (v141 bis v141.4) entstand also mit Kenntnis dieser Seiten. Erst ab v141.5 ist die Trennung sauber.
+2. **axe ist der Maßstab, nicht die Nutzung.** axe misst Regeln. Ob ein Name hilft, zeigt erst die Handbewertung. Die Bögen sind vorbereitet (`rating_sheet.csv`, `manual_review_sample.csv`, `studie/HANDBEWERTUNG.md`), aber noch nicht ausgefüllt. Das ist die wichtigste offene Zahl, vor allem für die Präzision der aus CSS-Klassen geratenen Namen.
+3. **Bildqualität nur indirekt gemessen.** SBERT und CIDEr messen Nähe zu menschlichen Texten, nicht Korrektheit. Ein flüssiger, aber falscher Alt-Text kann gut abschneiden. VizWiz-Fotos sind zudem keine Webseitenbilder.
+4. **Anbieter-Drift.** HuggingFace wählt den ausführenden Anbieter selbst, und Modelle werden ohne Ankündigung abgeschaltet (aya-vision: HTTP 400). Die Ergebnisse gelten für den Messzeitpunkt. Der KI-Check und der Modellvergleich sind deshalb wiederholbar angelegt.
+5. **Synthetische Testfälle.** Die 35 Testfälle sind von der Autorin selbst gebaute Minimalseiten. Der Mutationstest zeigt, dass sie typische Fehler finden, aber nicht, dass sie alle relevanten Fehler abdecken.
+6. **Keine Screenreader-Automatisierung.** Was NVDA oder JAWS tatsächlich vorlesen, wird nur über den berechneten zugänglichen Namen angenähert. Ein Protokoll für die manuelle Prüfung liegt vor (`studie/SCREENREADER-PROTOKOLL.md`).
+7. **Kein Vergleich mit anderen Werkzeugen.** Verglichen wird nur v140 mit v141, nicht mit Overlays oder anderen Forschungsprototypen.
+8. **Teststärke.** Auf 174 Seiten sind manche Intervalle breiter als die vorab gewählten Grenzen (H3–H5). Mehr Seiten oder weniger strenge Grenzen hätten andere Urteile ergeben. Nachträglich angepasst wurden die Grenzen nicht.
+9. **Live-Netz.** Seiten ändern sich zwischen den Messungen. Der gepaarte Vergleich gleicht das aus, absolute Zahlen (z. B. 974 überschriebene Namen) sind aber nur mit Einordnung lesbar (4.5).
+10. **Interessenkonflikt und KI-gestützte Entwicklung.** Entwicklung, Testfälle und Auswertung stammen von derselben Person, unterstützt durch einen KI-Assistenten. Präregistrierung, öffentlicher Code und reproduzierbare Läufe sollen das prüfbar machen. Eine unabhängige Bewertung ersetzen sie nicht.
+11. **Nutzerstudie fehlt.** Ob AugmentAble die Nutzung tatsächlich erleichtert, können nur blinde und sehbeeinträchtigte Nutzer:innen beantworten. Ein halbstrukturierter Interviewleitfaden mit SUS liegt vor (`studie/INTERVIEWLEITFADEN.md`). Die Infrastruktur mit Store-Link, Zugangscodes je Testperson und Nutzungszähler steht.
+
+### 6.3 Nächste Schritte, nach Priorität
+
+| Prio | Schritt | Warum |
 |---|---|---|
-| 1 | **Evaluation mit `network: live`** | Im Offline-Modus laden die meisten Seitenbilder nicht. Von 1.034 Bildern ohne `alt` gingen nur 7 an die KI. Die Wirkung der KI auf echten Seiten ist damit noch nicht gemessen, nur auf VizWiz. |
-| 2 | **Handbewertung abschließen** (`manual_review_sample.csv`, `rating_sheet.csv`) | Die Präzision der aus CSS-Klassen geratenen Namen liegt zwischen 39,6 % und 100 %. Nur eine Handbewertung grenzt das ein. Das ist für die Arbeit die wichtigste offene Zahl. |
-| 3 | **Harness-Absturz auf 9 Seiten** (`reading 'startsWith'`) beheben | 9 von 579 Seiten fehlen in der Auswertung. |
-| 4 | **End-to-End-Test über den echten Proxy** im KI-Check, mit eigenem Test-Zugangscode als GitHub-Secret | Bisher wird der Weg Erweiterung → Proxy → Modell nur mit simulierter KI automatisch geprüft, echt nur von Hand. |
-| 5 | **Modellliste aktualisieren** | aya-vision ist ohne freigeschalteten Cohere-Anbieter nicht erreichbar (HTTP 400), gemma-3 liefert nur nach Bereinigung brauchbare Texte. `google/gemma-4-26B-A4B-it` und `moonshotai/Kimi-K3.1-Pro` antworten im KI-Check direkt brauchbar und wären bessere Ersatzmodelle. Vorher durch die VizWiz-Auswertung laufen lassen. |
-| 6 | **Regressionsprüfung Kontrast**: die 71 neuen AA-Meldungen einzeln ansehen | Wahrscheinlich Fälle mit Hintergrundbild oder Verlauf, bei denen das Skript den Hintergrund nicht kennt. |
-| 7 | **Wiederholungen und Konfidenzintervalle** für VizWiz (z. B. 3 Läufe, Bootstrap) | n = 100 aus einem Lauf. Für die Arbeit ist ein Intervall aussagekräftiger als ein Mittelwert. |
-| 8 | **Screenreader-Protokoll** (NVDA/JAWS) mit festen Aufgaben vor/nach | Automatische Prüfungen zeigen nicht, ob sich die Nutzung tatsächlich verbessert. |
-| 9 | **Nutzerstudie** mit den Testpersonen (Zugangscodes, Nutzungszähler im Proxy) | Die Infrastruktur dafür steht: Store-Link, Codes je Testperson, Nutzung pro Tag. |
+| 1 | Handbewertung durchführen (zwei Bewertende, Übereinstimmung berichten) | Präzision der Namen und Korrektheit der Alt-Texte auf echten Seiten |
+| 2 | Interviews mit 5–8 Screenreader-Nutzer:innen | einzige direkte Aussage zur Nützlichkeit |
+| 3 | Ersatzkette auf Qwen3-VL → gemma-4 → gemma-3 umstellen, aya entfernen | Modellvergleich (4.2) |
+| 4 | axe-Delta je Regel auf der Testmenge aufschlüsseln | explorativer Befund in 4.0 |
+| 5 | Screenreader-Protokoll (NVDA) mit festen Aufgaben vor/nach | ergänzt die berechneten Namen |
 
 ---
 
-## 7. Grenzen der Aussagekraft
-
-- **Benchmark:** Die AccessGuru-Annotationen entstanden mit axe 4.4, hier wird axe 4.10.3 verwendet. 1.120 von 3.376 Annotationen sind deshalb nicht zuordenbar und werden getrennt ausgewiesen.
-- **Ähnlichkeitsmaß:** SBERT misst inhaltliche Nähe, nicht Korrektheit. Ein flüssiger, aber falscher Alt-Text kann ähnlich wirken. Deshalb die blinden Bewertungsbögen.
-- **Stichproben:** VizWiz n = 100, Stabilität n = 20, AccessGuru-Bildfälle n = 6.
-- **Modelle:** HuggingFace wählt den ausführenden Anbieter selbst. Ergebnisse können sich ändern, wenn Anbieter oder Modellversionen wechseln. Der KI-Check ist deshalb als wiederholbarer Test angelegt.
-- **Offline-Seiten:** siehe Empfehlung 1.
-
----
-
-## 8. Auslieferung und Betrieb
+## 7. Auslieferung und Betrieb
 
 | Punkt | Stand |
 |---|---|
-| Chrome Web Store | v141.3 eingereicht am 8.12.2026, nicht gelistet, Herausgeber „AugmentAble“, Kategorie Bedienungshilfen |
+| Chrome Web Store | v141.3 eingereicht am 8.12.2026, nicht gelistet, Kategorie Bedienungshilfen; v141.6 folgt nach der Freigabe |
 | Proxy | `augmentable-proxy.augmentable.workers.dev`, Modell Qwen3-VL-30B über HuggingFace, umschaltbar auf Azure |
 | Limits | 200 Modellaufrufe pro Code und Tag, 20.000 pro Monat; Cache-Treffer zählen nicht |
 | Zugangscodes | `npm run code -- neu "Testperson 01"`, `liste`, `sperren`, `nutzung` |
-| Webseite | augmentable.eu (Beta-Anmeldung, Paper, Datenschutz) |
+| Webseite | augmentable.eu |
 
 ---
 
-## 9. Reproduzierbarkeit
+## 8. Reproduzierbarkeit
 
 | Was | Befehl / Ort |
 |---|---|
 | Testfälle | `npm test` (Windows: `PW_CHANNEL=chrome npm test`) |
-| Erweiterung | `npm run test:extension` |
-| Proxy | `npm run test:proxy` |
-| KI-Check | GitHub → Actions → KI-Check → Run workflow |
-| Volle Evaluation | GitHub → Actions → Evaluation → Run workflow (`script: both`, `ai: true`) |
-| Store-Paket | `npm run build:store` |
+| Mutationstest | `npm run test:mutation` |
+| Erweiterung / Proxy | `npm run test:extension`, `npm run test:proxy` |
+| Gepaarte Auswertung | `npm run paired` (nach einer Evaluation) |
+| KI-Check, Evaluation, Modellvergleich | GitHub → Actions → jeweiliger Workflow → Run workflow |
 
 | Lauf | Inhalt |
 |---|---|
-| 46724297190 (1.12.2026, Commit aa7f271) | volle Evaluation v140 ↔ v141.2 mit KI – Quelle der Abschnitte 4.1–4.5 |
-| 48128977232 (8.12.2026, Commit df7421b) | Tests der eingereichten Version (29/29, 34/34, 14/14) |
-| 48143070334 und 48143740752 (8.12.2026, Commits 48c08c4 / 45b68a1) | KI-Check mit echten Aufrufen, Erweiterung 36/36 – Quelle von 4.2 (KI-Check) |
+| 48186319442 (9.12.2026, Commit db1a9ed) | präregistrierte Hauptevaluation v140 ↔ v141.5, KI an, live – Quelle von Abschnitt 4 |
+| 48273217094 (9.12.2026, Commit db1a9ed) | dieselbe Evaluation offline (ergänzend) |
+| 48186325598 (9.12.2026) | Modellvergleich Qwen3-VL, gemma-4, gemma-3 |
+| 48186292072 (9.12.2026, Commit db1a9ed) | Push-CI: Testfälle, Mutationstest, Erweiterung |
+| 48169504271 (8.12.2026) | KI-Check mit Ende-zu-Ende über den echten Proxy |
+| 46724297190 (1.12.2026) | frühere Evaluation v140 ↔ v141.2 (vor der Präregistrierung) |
 
-Rohdaten (CSV, JSON, Bewertungsbögen) liegen jeweils unter *Artifacts* des Laufs.
+Rohdaten (CSV, JSON, Bewertungsbögen, `PAIRED.md`, `COMPARE.md`) liegen jeweils unter *Artifacts* des Laufs.

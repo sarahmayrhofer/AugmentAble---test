@@ -37,7 +37,7 @@ Alle Recall-Kennzahlen werden mit beiden Zuordnungen berichtet: axe 4.10.3 (Prü
 
 ## Prüfung der Testfälle
 
-Die 31 Testfälle je Kritikpunkt sind Regressionstests, keine Wirksamkeitsmessung. Ihre Empfindlichkeit wird mit **Mutationstests** geprüft (`npm run test:mutation`): Jede Mutation baut einen typischen Fehler ins Skript ein, und mindestens ein Testfall muss sie erkennen. Ziel: alle Mutationen erkannt; nicht erkannte Mutationen werden als Lücke berichtet und durch neue Testfälle geschlossen.
+Die Testfälle je Kritikpunkt (35, Stand v141.6) sind Regressionstests, keine Wirksamkeitsmessung. Ihre Empfindlichkeit wird mit **Mutationstests** geprüft (`npm run test:mutation`): Jede Mutation baut einen typischen Fehler ins Skript ein, und mindestens ein Testfall muss sie erkennen. Ziel: alle Mutationen erkannt; nicht erkannte Mutationen werden als Lücke berichtet und durch neue Testfälle geschlossen.
 
 ## Was nicht vorab festgelegt ist
 
@@ -48,4 +48,5 @@ Die 31 Testfälle je Kritikpunkt sind Regressionstests, keine Wirksamkeitsmessun
 
 | Datum | Änderung | Grund |
 |---|---|---|
-| – | – | – |
+| 9.12.2026 | Auswertung des präregistrierten Laufs (v141.5, live) in BERICHT-MASTERARBEIT.md, Abschnitt 4.0. Zusätzlich der vorgesehene Offline-Lauf. | – |
+| 9.12.2026 | v141.6: Panel gegen Seiten-CSS abgeschirmt, neuer Testfall `k10-panel-seiten-css` und Mutation `panel-ohne-css-schutz`. Anlass: 86 Panel-Kontrastmeldungen auf 11 Seiten. Die Liste der 11 Seiten enthielt eine Seite der Testmenge (dequeuniversity …form_field_multiple_labels); ausgewertet wurde nur, welche Panel-Elemente betroffen sind; der Testfall bildet allgemeine Muster nach (globale div-/span-Regeln), keine bestimmte Seite. Betrifft nur das Panel, keine Hauptkennzahl außer „Verstöße des Panels“. | Transparenz: Kontakt mit der Testmenge |

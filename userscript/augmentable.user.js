@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.5
+// @version      141.6
 // @description  AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer
 // @author       AugmentAble
 // @match        *://*/*
@@ -44,6 +44,7 @@
  *      v141.3: Farben und Logo wie augmentable.eu (Dunkelgrün/Hellgrün), weiterhin AAA-Kontrast.
  *      v141.4: KI-Antworten mit mehreren Vorschlägen ("Here are … Option 1: …") werden auf einen Alt-Text gekürzt.
  *      v141.5: Kontrast – Hintergrund wie gezeichnet (auch aus Geschwister-Elementen, z. B. Cookie-Dialoge), nicht nur aus der Elternkette.
+ *      v141.6: Panel gegen Seiten-CSS abgeschirmt (Kontrast im Panel auch auf Seiten mit globalen span/div-Regeln).
  */
 
 (function() {
@@ -201,6 +202,15 @@
                     font-size:10px;color:#fecaca;display:none;"></div>
             </div>
         `;
+        // v141.6: Seiten-CSS (z. B. "div { background:#fdfdff }", "span { color:#777 }") darf nicht ins Panel
+        // durchschlagen. Doppelte ID für hohe Spezifität; Inline-Styles des Panels gelten weiter; SVG ausgenommen,
+        // weil "all" sonst fill/stroke zurücksetzt.
+        if (!document.getElementById('a11y-panel-reset')) {
+            const r = document.createElement('style');
+            r.id = 'a11y-panel-reset';
+            r.textContent = '#a11y-panel#a11y-panel *:not(svg):not(svg *) { all: revert; }';
+            (document.head || document.documentElement).appendChild(r);
+        }
         document.body.appendChild(panel);
         document.getElementById('a11y-toggle-btn').addEventListener('click', toggleHighlight);
         document.getElementById('a11y-ai-btn').addEventListener('click', toggleAI);

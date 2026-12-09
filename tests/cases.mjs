@@ -248,6 +248,13 @@ export const CASES = [
     check: () => ({ pass: window.__panelViolations.length === 0, detail: window.__panelViolations.length ? window.__panelViolations.join(', ') : 'keine Verstöße' }),
   },
   {
+    id: 'k10-panel-seiten-css', kritik: 'K10 Panel (v141.6)', titel: 'Panel auf einer Seite mit globalem CSS',
+    erwartung: 'Globale Regeln der Seite (helle div-Hintergründe wie auf example.com, graue span/b-Schrift wie auf deque-Seiten) dürfen den Kontrast im Panel nicht brechen. (v141.5: 86 Panel-Verstöße auf 11 Seiten.)',
+    html: page('<div><p>Seite mit globalem CSS</p></div>', { head: '<style>div{background-color:#fdfdff;padding:2em} span,b{color:#767676} button{background:#fff;color:#999}</style>' }),
+    axePanel: true,
+    check: () => ({ pass: window.__panelViolations.length === 0, detail: window.__panelViolations.length ? window.__panelViolations.join(', ') : 'keine Verstöße' }),
+  },
+  {
     id: 'k10-panel-verschiebbar', kritik: 'K10 Panel (v141.3)', titel: 'Panel verschieben',
     erwartung: 'Der Griff ⠿ hat einen Namen; Pfeiltasten verschieben das Panel, es bleibt im Fenster; Pos1 setzt es nach unten rechts zurück.',
     html: page('<p>Seite mit Panel</p>'),
