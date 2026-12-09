@@ -120,7 +120,7 @@ Bewertet auf der Testmenge (n = 174 Seiten), Differenz v141 − v140 [95-%-Inter
 
 Die Testfälle decken die Kritikpunkte K1–K10 ab: Kontrast auf dunklem Grund und mit Hintergrund in Eltern- oder Geschwister-Elementen, Warntext im `title`, Platzhalter-Namen, überschriebene Namen, `aria-label` auf `<a>` ohne `href`, versteckte SVG-Links, falsches `lang`, Absturz bei ungewöhnlichen IDs, KI ohne Zustimmung (auch mit gespeichertem Key), Vorschlagslisten der KI und Barrieren im eigenen Panel, auch auf Seiten mit globalem CSS.
 
-**Mutationstest** (`npm run test:mutation`): 15 Mutationen bauen je einen typischen Fehler ein, zum Beispiel „Kontrastschwelle 3 statt 4,5“, „nur Elternkette als Hintergrund“, „KI ohne Zustimmung“, „falsche Sprache im Prompt“, „vorhandenes `title` ignorieren“ oder „Panel ohne CSS-Schutz“. Eine Mutation ist äquivalent: Sie ändert das Verhalten nicht und wird nicht gezählt. Alle übrigen werden erkannt. Zwei Lücken hat der Mutationstest gefunden und durch neue Testfälle geschlossen: „Submit-Button neben Text“ (dabei wurde ein echter Fehler gefunden) und „Key gespeichert, KI aus“.
+**Mutationstest** (`npm run test:mutation`): 15 Mutationen bauen je einen typischen Fehler ein, zum Beispiel „Kontrastschwelle 3 statt 4,5“, „nur Elternkette als Hintergrund“, „KI ohne Zustimmung“, „falsche Sprache im Prompt“, „vorhandenes `title` ignorieren“ oder „Panel ohne CSS-Schutz“. Eine Mutation ist äquivalent: Sie ändert das Verhalten nicht und wird nicht gezählt. Alle übrigen **14 von 14** werden erkannt (Lauf 48274689988). Zwei Lücken hat der Mutationstest gefunden und durch neue Testfälle geschlossen: „Submit-Button neben Text“ (dabei wurde ein echter Fehler gefunden) und „Key gespeichert, KI aus“.
 
 ### 4.2 KI-Bildbeschreibung
 
@@ -200,7 +200,9 @@ v141 bestimmt den Hintergrund so, wie er gezeichnet wird (`elementsFromPoint`). 
 
 | Test | Ergebnis |
 |---|---|
-| Erweiterung in Chromium (Push-CI, Commit db1a9ed) | 39/39 |
+| Testfälle (Push-CI, Commit e15f692, v141.6) | 35/35 (v140: 7/35) |
+| Mutationstest (Push-CI, Commit e15f692) | 14/14 erkannt, 1 äquivalent |
+| Erweiterung in Chromium (Push-CI, Commit e15f692) | 40/40 |
 | Proxy | 14/14 |
 | Ende-zu-Ende über den echten Proxy (KI-Check) | 40/40, Cache-Fehlschlag und Cache-Treffer getrennt geprüft |
 | Testperson (eigener Code) | 2 Bilder beschrieben, Anfragen im Proxy protokolliert |
@@ -291,7 +293,7 @@ v141 bestimmt den Hintergrund so, wie er gezeichnet wird (`elementsFromPoint`). 
 | 48186319442 (9.12.2026, Commit db1a9ed) | präregistrierte Hauptevaluation v140 ↔ v141.5, KI an, live – Quelle von Abschnitt 4 |
 | 48273217094 (9.12.2026, Commit db1a9ed) | dieselbe Evaluation offline (ergänzend) |
 | 48186325598 (9.12.2026) | Modellvergleich Qwen3-VL, gemma-4, gemma-3 |
-| 48186292072 (9.12.2026, Commit db1a9ed) | Push-CI: Testfälle, Mutationstest, Erweiterung |
+| 48274689988 (9.12.2026, Commit e15f692) | Push-CI v141.6: Testfälle 35/35, Mutationstest 14/14, Erweiterung 40/40, Proxy 14/14 |
 | 48169504271 (8.12.2026) | KI-Check mit Ende-zu-Ende über den echten Proxy |
 | 46724297190 (1.12.2026) | frühere Evaluation v140 ↔ v141.2 (vor der Präregistrierung) |
 
