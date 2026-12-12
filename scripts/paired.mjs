@@ -39,6 +39,9 @@ function perPage(p) {
     // nur WCAG A/AA (ohne AAA-Regel und ohne best-practice), damit Aufrücker AA→AAA nicht als Verschlechterung zählen
     deltaAA: p.after.filter((n) => !AAA.has(n.rule)).length - p.before.filter((n) => !AAA.has(n.rule)).length,
     panel: (p.panel || []).length,
+    perfTask: p.perf && p.perf.taskMs != null ? p.perf.taskMs : null,
+    perfSync: p.perf ? p.perf.syncMs : null,
+    perfBase: p.perf && p.perf.baseline ? p.perf.baseline.taskMs : null,
   };
 }
 const ok = (r) => new Map(r.pages.filter((p) => !p.failed).map((p) => [p.file, perPage(p)]));
@@ -58,8 +61,10 @@ const METRICS = [
   { key: 'neuAA', name: 'neue AA-Kontrastverstöße je Seite', fmt: 'num', f: (rows) => mean(rows, 'neuAA'), better: 'niedriger' },
   { key: 'delta', name: 'axe-Delta je Seite (nachher − vorher)', fmt: 'num', f: (rows) => mean(rows, 'delta'), better: 'niedriger' },
   { key: 'panel', name: 'Verstöße des Panels je Seite', fmt: 'num', f: (rows) => mean(rows, 'panel'), better: 'niedriger' },
+  { key: 'perf', name: 'Hauptthread-Zeit nach Injektion (ms je Seite, inkl. Grundlast der Seite)', fmt: 'ms', f: (rows) => meanNN(rows, 'perfTask'), better: 'niedriger' },
 ];
 function ratio(rows, num, den) { const d = rows.reduce((s, r) => s + r[den], 0); return d ? rows.reduce((s, r) => s + r[num], 0) / d : null; }
+function meanNN(rows, k) { const v = rows.map((r) => r[k]).filter((x) => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; }
 function mean(rows, k) { return rows.length ? rows.reduce((s, r) => s + r[k], 0) / rows.length : null; }
 
 // deterministischer Zufall (Mulberry32)
@@ -76,10 +81,12 @@ function pairedBoot(sub, m, B = 2000) {
   }
   diffs.sort((p, q) => p - q);
   const lo = diffs[Math.floor(0.025 * diffs.length)], hi = diffs[Math.ceil(0.975 * diffs.length) - 1];
-  return { v140: est[0], v141: est[1], diff: est[0] != null && est[1] != null ? est[1] - est[0] : null, lo, hi };
+  const res = { v140: est[0], v141: est[1], diff: est[0] != null && est[1] != null ? est[1] - est[0] : null, lo, hi };
+  Object.defineProperty(res, 'diffs', { value: diffs, enumerable: false }); // nicht ins JSON
+  return res;
 }
-const fmt = (m, x) => (x == null ? '–' : m.fmt === 'pct' ? (100 * x).toFixed(1) + ' %' : x.toFixed(2));
-const fmtD = (m, x) => (x == null ? '–' : (x > 0 ? '+' : '') + (m.fmt === 'pct' ? (100 * x).toFixed(1) + ' P.' : x.toFixed(2)));
+const fmt = (m, x) => (x == null ? '–' : m.fmt === 'pct' ? (100 * x).toFixed(1) + ' %' : m.fmt === 'ms' ? Math.round(x) + ' ms' : x.toFixed(2));
+const fmtD = (m, x) => (x == null ? '–' : (x > 0 ? '+' : '') + (m.fmt === 'pct' ? (100 * x).toFixed(1) + ' P.' : m.fmt === 'ms' ? Math.round(x) + ' ms' : x.toFixed(2)));
 function verdict(m, r) {
   if (r.lo == null) return '–';
   if (r.lo <= 0 && r.hi >= 0) return 'kein nachweisbarer Unterschied';
@@ -102,6 +109,59 @@ for (const [name, sub] of Object.entries(sets)) {
     md.push(`| ${m.name} | ${fmt(m, r.v140)} | ${fmt(m, r.v141)} | ${fmtD(m, r.diff)} [${fmtD(m, r.lo)}; ${fmtD(m, r.hi)}] | ${verdict(m, r)} |`);
   }
   md.push('');
+}
+// ── Sensitivitätsanalyse (nachträglich, nicht präregistriert) ─────────────────────────────
+// 1) Holm-Korrektur über die gerichteten Hypothesen H1, H3, H4, H5: einseitiger Bootstrap-p-Wert =
+//    Anteil der Ziehungen, in denen die Differenz die Grenze NICHT unterschreitet.
+// 2) H6 als Äquivalenztest (TOST, α = 5 %): kleinste Grenze ±δ, innerhalb der das 90-%-Intervall liegt.
+const HYP = [
+  { h: 'H1', key: 'ueberschrieben', grenze: 0 },
+  { h: 'H3', key: 'neu', grenze: 0.5 },
+  { h: 'H4', key: 'neuAA', grenze: 0.05 },
+  { h: 'H5', key: 'deltaAA', grenze: 0 },
+];
+const q = (arr, p) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(p * arr.length)))];
+md.push('## Sensitivitätsanalyse (nachträglich, nicht präregistriert)', '',
+  'Holm-Korrektur über die vier gerichteten Hypothesen (einseitiger Bootstrap-p-Wert: Anteil der Ziehungen, in denen die Differenz die Grenze nicht unterschreitet; Auflösung 1/2000). ' +
+  'H6 als Äquivalenztest (TOST, α = 5 %): kleinste Grenze ±δ, die das 90-%-Intervall einschließt. Diese Auswertung ersetzt die präregistrierten Urteile nicht.', '');
+out.sensitivitaet = {};
+for (const name of ['Testmenge (zurückgehalten)', 'alle']) {
+  const sub = sets[name];
+  const rows = HYP.map((x) => {
+    const m = METRICS.find((k) => k.key === x.key);
+    const r = pairedBoot(sub, m);
+    const p = Math.max(r.diffs.filter((d) => d >= x.grenze).length / r.diffs.length, 1 / (2 * r.diffs.length));
+    return { ...x, name: m.name, p };
+  });
+  const order = [...rows].sort((u, v) => u.p - v.p);
+  let maxAdj = 0;
+  order.forEach((x, i) => { maxAdj = Math.max(maxAdj, Math.min(1, x.p * (order.length - i))); x.pHolm = maxAdj; });
+  const rs = pairedBoot(sub, METRICS.find((k) => k.key === 'recall_streng'));
+  const d = rs.diffs;
+  const delta = Math.max(Math.abs(q(d, 0.05)), Math.abs(q(d, 0.95)));
+  out.sensitivitaet[name] = { holm: rows.map(({ h, p, pHolm }) => ({ h, p, pHolm })), h6_delta_min: delta };
+  md.push(`### ${name} (n = ${sub.length})`, '', '| Hypothese | Grenze | p einseitig | p nach Holm | bei α = 5 % |', '| --- | ---: | ---: | ---: | --- |');
+  for (const x of rows) md.push(`| ${x.h} ${x.name} | ${x.grenze} | ${x.p.toFixed(4)} | ${x.pHolm.toFixed(4)} | ${x.pHolm < 0.05 ? 'bestätigt' : 'nicht bestätigt'} |`);
+  md.push('', `H6 (Recall streng) äquivalent ab einer Grenze von **±${(100 * delta).toFixed(2)} Prozentpunkten** (90-%-Intervall ${(100 * q(d, 0.05)).toFixed(2)} bis ${(100 * q(d, 0.95)).toFixed(2)} P.).`, '');
+}
+
+// ── Laufzeit ──────────────────────────────────────────────────────────────────────────────
+const pctl = (v, p) => { const s = [...v].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
+const perfRows = (map) => files.map((f) => map.get(f)).filter((x) => x.perfTask != null);
+if (perfRows(b).length) {
+  const ms = (x) => (x == null ? '–' : Math.round(x) + ' ms');
+  const extraLoad = (m) => perfRows(m).filter((r) => r.perfBase != null).map((r) => r.perfTask - r.perfBase);
+  md.push('## Laufzeit (Hauptthread)', '',
+    `Hauptthread-Zeit (Chrome DevTools: TaskDuration) im Fenster Injektion + ${B.meta?.config?.SETTLE_MS || 2500} ms. Zusatzlast = dieses Fenster minus dasselbe Fenster vorher ohne Skript (jede 5. Seite, fest über Hash). ` +
+    'Seiten laufen parallel; absolute Werte hängen vom Runner ab, der Vergleich der Versionen nicht.', '',
+    '| | v140 | v141 |', '| --- | ---: | ---: |');
+  const row = (label, fn) => md.push(`| ${label} | ${fn(a)} | ${fn(b)} |`);
+  row('Seiten mit Messung', (m) => perfRows(m).length);
+  row('synchrone Laufzeit beim Start, Median / 95. Perzentil', (m) => ms(pctl(perfRows(m).map((r) => r.perfSync), 0.5)) + ' / ' + ms(pctl(perfRows(m).map((r) => r.perfSync), 0.95)));
+  row('Hauptthread im Fenster, Median / 95. Perzentil', (m) => ms(pctl(perfRows(m).map((r) => r.perfTask), 0.5)) + ' / ' + ms(pctl(perfRows(m).map((r) => r.perfTask), 0.95)));
+  row(`Zusatzlast durch das Skript, Median / 95. Perzentil (n = ${extraLoad(b).length})`, (m) => ms(pctl(extraLoad(m), 0.5)) + ' / ' + ms(pctl(extraLoad(m), 0.95)));
+  md.push('');
+  out.laufzeit = { v140_zusatz_median: pctl(extraLoad(a), 0.5), v141_zusatz_median: pctl(extraLoad(b), 0.5), v141_zusatz_p95: pctl(extraLoad(b), 0.95) };
 }
 writeFileSync(path.join(ROOT, 'results', 'PAIRED.md'), md.join('\n'));
 writeFileSync(path.join(ROOT, 'results', 'paired.json'), JSON.stringify(out, null, 1));

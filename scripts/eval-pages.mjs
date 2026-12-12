@@ -6,6 +6,7 @@
 // PAGES_DIR=… überschreibt den Seitenordner (z. B. tests/fixtures für den Smoke-Test).
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { franc } from 'franc-min';
 import { launch, openPage, injectAugmentAble, runAxe, saveJson, meta, pool, CONFIG, aiLog } from '../harness/core.mjs';
 import { loadViolations, localPages, splitAffected, norm, PAGES } from '../harness/dataset.mjs';
@@ -188,8 +189,11 @@ const pages = await pool(todo, CONFIG.CONCURRENCY, async (file) => {
     r.langBefore = snap.lang;
     const fr = snap.text.replace(/\s+/g, ' ').length >= 200 ? franc(snap.text) : 'und';
     r.textLang = ISO3[fr] || fr;
-    const { injectError } = await injectAugmentAble(page);
+    // Grundlast ohne Skript nur auf jeder 5. Seite messen (fest über Hash), um die Laufzeit zu begrenzen
+    const baseline = createHash('sha256').update('perf|' + file).digest()[0] % 5 === 0;
+    const { injectError, perf } = await injectAugmentAble(page, { baseline });
     r.injectError = injectError;
+    r.perf = perf;
     r.after = await runAxe(page, { phase: 'after' });
     r.after44 = r.before44 ? await runAxe(page, { phase: 'after', engine: 'axe44' }).catch(() => null) : null;
     r.panel = await runAxe(page, { phase: 'panel', only: '#a11y-panel' }).catch(() => []);

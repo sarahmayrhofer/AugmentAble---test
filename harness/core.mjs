@@ -188,14 +188,33 @@ export async function openPage(browser, { pageId, baseUrl, html, extraRoutes = {
 }
 
 /** Injiziert AugmentAble und wartet, bis Observer-Durchläufe (und ggf. KI) abgeschlossen sind. */
-export async function injectAugmentAble(page, { raw = USERSCRIPT_RAW, ai = CONFIG.AI } = {}) {
+export async function injectAugmentAble(page, { raw = USERSCRIPT_RAW, ai = CONFIG.AI, baseline = false } = {}) {
   let injectError = null;
+  // Laufzeitkosten: Hauptthread-Zeit (CDP TaskDuration/ScriptDuration) im Fenster Injektion + SETTLE_MS.
+  // baseline: dasselbe Fenster vorher ohne Skript (Grundlast der Seite: Werbung, Animationen …).
+  const cdp = await page.context().newCDPSession(page).catch(() => null);
+  if (cdp) await cdp.send('Performance.enable').catch(() => {});
+  const metric = async () => {
+    if (!cdp) return null;
+    const r = await cdp.send('Performance.getMetrics').catch(() => null);
+    if (!r) return null;
+    const m = Object.fromEntries(r.metrics.map((x) => [x.name, x.value]));
+    return { task: m.TaskDuration * 1000, script: m.ScriptDuration * 1000 };
+  };
+  const span = (a, b) => (a && b ? { taskMs: Math.round(b.task - a.task), scriptMs: Math.round(b.script - a.script) } : null);
+  let base = null;
+  if (baseline) { const b0 = await metric(); await page.waitForTimeout(CONFIG.SETTLE_MS); base = span(b0, await metric()); }
+  const m0 = await metric();
+  const ts = Date.now();
   try {
     await page.evaluate(userscriptSource(raw, ai));
   } catch (e) {
     injectError = String(e.message || e).split('\n')[0];
   }
+  const syncMs = Date.now() - ts;
   await page.waitForTimeout(CONFIG.SETTLE_MS);
+  const perf = { syncMs, ...(span(m0, await metric()) || {}), baseline: base };
+  if (cdp) await cdp.detach().catch(() => {});
   if (ai && !injectError) {
     // warten, bis keine Bilder mehr in Bearbeitung sind
     const t0 = Date.now();
@@ -214,7 +233,7 @@ export async function injectAugmentAble(page, { raw = USERSCRIPT_RAW, ai = CONFI
       await page.waitForTimeout(500);
     }
   }
-  return { injectError };
+  return { injectError, perf };
 }
 
 /**
