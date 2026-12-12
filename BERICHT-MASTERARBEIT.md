@@ -9,7 +9,7 @@ Dieser Bericht fasst zusammen, wie AugmentAble seit der ersten Evaluation weiter
 ## 1. Zusammenfassung
 
 - **Präregistrierte Hypothesen** (maßgeblich ist die zurückgehaltene Testmenge, 174 Seiten): **7 von 11 bestätigt**, 3 nicht bestätigt, 1 nur berichtet. Nicht bestätigt sind H3 (neue Verstöße), H4 (Kontrast) und H5 (A/AA-Delta). Bei allen dreien liegt die Differenz zugunsten von v141 oder um 0, das Intervall ist auf 174 Seiten aber zu breit für die festgelegte Grenze. Auf allen 573 Seiten sind H4 und H5 erfüllt. Kein Ergebnis zeigt, dass v141 bei einer Hauptkennzahl schlechter ist (Abschnitt 4.0).
-- **Weniger Schaden:** Warntexte im `title` sinken von 1,79 auf **0** je Seite, Verstöße des eigenen Panels von 2,32 auf 0,15 je Seite (seit v141.6 voraussichtlich 0). Überschriebene Namen sinken von 4,67 auf 1,70 je Seite. Im Live-Netz geht der größte Teil davon nicht auf das Skript zurück (Abschnitt 4.5).
+- **Weniger Schaden:** Warntexte im `title` sinken von 1,79 auf **0** je Seite, Verstöße des eigenen Panels von 2,32 auf 0,15 je Seite (seit v141.6 voraussichtlich 0). Überschriebene Namen sinken im Live-Netz von 4,67 auf 1,70 je Seite, offline (ohne Seitendynamik) von 2,69 auf **0,04** je Seite (1553 → 26 Elemente).
 - **KI-Bildbeschreibung:** Auf 100 VizWiz-Fotos ist der KI-Text den menschlichen Beschreibungen so nah wie Menschen untereinander: Differenz **+0,019 [−0,003; +0,039]**, Äquivalenzgrenze −0,03 eingehalten. CIDEr-D: KI 0,806, Mensch 0,777. Deutsche Seiten bekommen deutsche Alt-Texte (20/20), die Stabilität zwischen zwei Läufen liegt bei 0,87.
 - **Kontrast:** Alle 293 Fälle unter AA werden behoben, 0 verschlechtert (v140: 262 behoben, 25 verschlechtert). Seit v141.5 wird der tatsächlich gezeichnete Hintergrund verwendet. Damit sinken neue AA-Kontrastmeldungen von 0,51 auf 0,27 je Seite.
 - **Recall gegen AccessGuru:** Nach axe sinkt er (20,1 % → 13,7 % auf der Testmenge). **Streng gemessen bleibt er gleich** (6,1 % → 6,0 %). Der Rückgang kommt daher, dass v141 keine Platzhalter-Namen wie „Button“ mehr setzt, die axe als behoben zählt.
@@ -109,6 +109,7 @@ Bewertet auf der Testmenge (n = 174 Seiten), Differenz v141 − v140 [95-%-Inter
 **Deutung:**
 - H3–H5 sind nicht widerlegt. Die Punktschätzer liegen bei H4 und H5 zugunsten von v141, bei H3 nahe 0. Auf 174 Seiten sind die Intervalle aber breiter als die vorab gewählten Grenzen. Die Grenzen waren für diese Stichprobengröße streng gewählt. Das ist ein Befund über die Teststärke, kein Hinweis auf Schaden.
 - H11: axe 4.4.3 findet auf den heutigen Seiten weniger annotierte Elemente wieder als axe 4.10.3. Die Annahme, dass die ältere Version besser passt, trifft nicht zu. Die Schlussfolgerung zum strengen Recall bleibt mit beiden Versionen gleich.
+- **Offline-Lauf** (Lauf 48273217094, präregistriert als Ergänzung, 578 Seiten, Testmenge 175): gleiche Urteile für H1, H2 und H6. H1 wird deutlicher: −3,02 [−5,09; −1,45], v141 nur noch 0,10 überschriebene Namen je Seite. H3 bleibt unpräzise (+0,09 [−0,51; +0,77]), H5 ebenfalls (−0,57 [−2,63; +1,25]). **H4 fällt offline ungünstiger aus:** v140 erzeugt auf der Testmenge keine neuen AA-Kontrastverstöße, v141 0,13 je Seite (+0,13 [0,00; +0,34]). Über alle Seiten sind beide gleich (0,07 je Seite). Eine mögliche Ursache (ungeprüft): Offline fehlen Hintergrundbilder, sodass v141 Farben gegen einen Hintergrund berechnet, der online nicht so aussieht. Ganz frei von Kontrast-Verschlechterungen ist v141 damit nicht. Die Testmenge wird dafür nicht angesehen (Präregistrierung); eine Analyse ist nur an der Entwicklungsmenge zulässig.
 - **Nicht präregistriert, explorativ:** Das gesamte axe-Delta (alle Regeln, auch AAA und Best Practice) ist auf der Testmenge schlechter (+4,03 [+1,48; +7,90]). Auf A/AA beschränkt ist es besser. Der Unterschied entsteht in den AAA- und Best-Practice-Regeln, vor allem durch Texte, die nach der Korrektur AA erfüllen und deshalb erst unter der AAA-Regel gemeldet werden (4.3). Eine Aufschlüsselung je Regel auf der Testmenge steht noch aus.
 
 ### 4.1 Testfälle und Mutationstest
@@ -192,7 +193,7 @@ v141 bestimmt den Hintergrund so, wie er gezeichnet wird (`elementsFromPoint`). 
 | Verstöße des eingeblendeten Panels | 2,32 je Seite (1334) | 0,15 je Seite (86) | −2,17 [−2,24; −2,11] |
 | Seiten mit Skriptabsturz | 1 | 0 | |
 
-**Überschriebene Namen im Live-Netz:** Von den 974 Fällen bei v141 stammen 711 von drei Seiten (npr.org, samsung.com, lenovo.com), die ihren Inhalt nach dem Laden selbst umbauen. Dort verschwinden unter v140 fast gleich viele Namen (713). Das ist Seitendynamik, nicht Skriptwirkung. Weitere 97 sind Dateinamen oder Platzhalter-Alt-Texte, die die KI beabsichtigt ersetzt (4.2). Durch das Skript gesetzte `aria-label` oder versteckte SVGs verursachen 15 Fälle. Die übrigen rund 150 verteilen sich auf wenige Seiten, darunter Karussells, die zwischen den Messungen weiterlaufen. Sie wurden nicht einzeln geprüft. Der gepaarte Vergleich ist von der Seitendynamik nicht verzerrt, weil sie beide Versionen gleich trifft. Der Offline-Lauf (Lauf 48273217094) misst dieselbe Kennzahl ohne Live-Inhalte.
+**Überschriebene Namen im Live-Netz:** Von den 974 Fällen bei v141 stammen 711 von drei Seiten (npr.org, samsung.com, lenovo.com), die ihren Inhalt nach dem Laden selbst umbauen. Dort verschwinden unter v140 fast gleich viele Namen (713). Das ist Seitendynamik, nicht Skriptwirkung. Weitere 97 sind Dateinamen oder Platzhalter-Alt-Texte, die die KI beabsichtigt ersetzt (4.2). Durch das Skript gesetzte `aria-label` oder versteckte SVGs verursachen 15 Fälle. Die übrigen rund 150 verteilen sich auf wenige Seiten, darunter Karussells, die zwischen den Messungen weiterlaufen. Sie wurden nicht einzeln geprüft. Der gepaarte Vergleich ist von der Seitendynamik nicht verzerrt, weil sie beide Versionen gleich trifft. Der Offline-Lauf (Lauf 48273217094) bestätigt das: Ohne Live-Inhalte sinken überschriebene Namen von **1553 auf 26** (2,69 → 0,04 je Seite, −2,64 [−3,48; −1,89]). Auch die Panel-Verstöße sind offline fast null (10 Elemente, vor v141.6).
 
 **Panel:** Die 86 Meldungen betreffen 11 Seiten, deren globales CSS (z. B. `div { background: … }`, `span { color: … }`) ins Panel durchschlägt. Der Einzeltestfall konnte das nicht zeigen, weil seine Seite kein solches CSS hat. v141.6 schirmt das Panel ab. Der neue Testfall `k10-panel-seiten-css` schlägt ohne die Änderung mit 10 Verstößen fehl und besteht mit ihr. Diese Änderung erfolgte nach der präregistrierten Auswertung und ist dort protokolliert.
 
@@ -261,7 +262,7 @@ v141 bestimmt den Hintergrund so, wie er gezeichnet wird (`elementsFromPoint`). 
 | 1 | Handbewertung durchführen (zwei Bewertende, Übereinstimmung berichten) | Präzision der Namen und Korrektheit der Alt-Texte auf echten Seiten |
 | 2 | Interviews mit 5–8 Screenreader-Nutzer:innen | einzige direkte Aussage zur Nützlichkeit |
 | 3 | Ersatzkette auf Qwen3-VL → gemma-4 → gemma-3 umstellen, aya entfernen | Modellvergleich (4.2) |
-| 4 | axe-Delta je Regel auf der Testmenge aufschlüsseln | explorativer Befund in 4.0 |
+| 4 | neue AA-Kontrastmeldungen offline an der Entwicklungsmenge analysieren; axe-Delta je Regel aufschlüsseln | H4 offline ungünstiger; explorativer Befund in 4.0 |
 | 5 | Screenreader-Protokoll (NVDA) mit festen Aufgaben vor/nach | ergänzt die berechneten Namen |
 
 ---
@@ -291,7 +292,7 @@ v141 bestimmt den Hintergrund so, wie er gezeichnet wird (`elementsFromPoint`). 
 | Lauf | Inhalt |
 |---|---|
 | 48186319442 (9.12.2026, Commit db1a9ed) | präregistrierte Hauptevaluation v140 ↔ v141.5, KI an, live – Quelle von Abschnitt 4 |
-| 48273217094 (9.12.2026, Commit db1a9ed) | dieselbe Evaluation offline (ergänzend) |
+| 48273217094 (9.12.2026, Commit db1a9ed) | dieselbe Evaluation offline (ergänzend): überschriebene Namen 1553 → 26 |
 | 48186325598 (9.12.2026) | Modellvergleich Qwen3-VL, gemma-4, gemma-3 |
 | 48274689988 (9.12.2026, Commit e15f692) | Push-CI v141.6: Testfälle 35/35, Mutationstest 14/14, Erweiterung 40/40, Proxy 14/14 |
 | 48169504271 (8.12.2026) | KI-Check mit Ende-zu-Ende über den echten Proxy |
