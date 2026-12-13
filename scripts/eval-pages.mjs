@@ -174,14 +174,29 @@ const ISO3 = { eng: 'en', deu: 'de', fra: 'fr', spa: 'es', ita: 'it', por: 'pt',
 
 // ─── Hauptschleife ──────────────────────────────────────────────────────────
 const browser = await launch();
+// Zeitgrenze je Seite: Eine Live-Seite, die nie antwortet (z. B. Endlosschleife im Seiten-Skript), darf nicht
+// den ganzen Lauf blockieren. Sie zählt als fehlgeschlagen; ihr Browser-Kontext wird geschlossen.
+const PAGE_TIMEOUT_MS = +(process.env.PAGE_TIMEOUT_MS || 300000);
 const pages = await pool(todo, CONFIG.CONCURRENCY, async (file) => {
+  const ctl = {};
+  let timer;
+  const timeout = new Promise((res) => { timer = setTimeout(() => {
+    if (ctl.context) ctl.context.close().catch(() => {});
+    process.stdout.write('x');
+    res({ file, url: urlOf.get(file) || `https://fixture.test/${file}`, failed: `Harness: Zeitüberschreitung (> ${PAGE_TIMEOUT_MS / 1000} s je Seite)` });
+  }, PAGE_TIMEOUT_MS); });
+  const res = await Promise.race([evalPage(file, ctl), timeout]);
+  clearTimeout(timer);
+  return res;
+});
+async function evalPage(file, ctl) {
   const html = readFileSync(path.join(pagesDir, file), 'utf8');
   const baseUrl = urlOf.get(file) || `https://fixture.test/${file}`;
   const r = { file, url: baseUrl };
   let context;
   try {
     const o = await openPage(browser, { pageId: file, baseUrl, html });
-    context = o.context; const page = o.page;
+    context = o.context; ctl.context = context; const page = o.page;
     r.before = await runAxe(page, { phase: 'before' });
     // axe 4.4.3 (Version der AccessGuru-Annotationen): nur für deren Zuordnung, gleiche Element-Marker
     r.before44 = await runAxe(page, { phase: 'before', engine: 'axe44' }).catch(() => null);
@@ -258,7 +273,7 @@ const pages = await pool(todo, CONFIG.CONCURRENCY, async (file) => {
   }
   process.stdout.write(r.failed ? 'x' : r.injectError ? '!' : '.');
   return r;
-});
+}
 await browser.close();
 console.log();
 
