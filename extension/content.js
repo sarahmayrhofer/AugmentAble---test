@@ -1,5 +1,5 @@
 // AUTOMATISCH ERZEUGT von scripts/build-extension.mjs – nicht von Hand ändern.
-// Quelle: userscript/augmentable.user.js (v141.5, sha256 4cab75ecab5b36a21aba9b1e35154edd81ec98ac05048c94f0b864f29309323d)
+// Quelle: userscript/augmentable.user.js (v141.6, sha256 fc90bc03b065318f4d6cfbcd6a7a89a16b52005174dd440062992c630a4b61ed)
 chrome.storage.local.get(null, (store) => {
   store = store || {};
   const PROXY = "https://augmentable-proxy.augmentable.workers.dev";
@@ -34,7 +34,7 @@ chrome.storage.local.get(null, (store) => {
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.5
+// @version      141.6
 // @description  AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer
 // @author       AugmentAble
 // @match        *://*/*
@@ -77,6 +77,7 @@ chrome.storage.local.get(null, (store) => {
  *      v141.3: Farben und Logo wie augmentable.eu (Dunkelgrün/Hellgrün), weiterhin AAA-Kontrast.
  *      v141.4: KI-Antworten mit mehreren Vorschlägen ("Here are … Option 1: …") werden auf einen Alt-Text gekürzt.
  *      v141.5: Kontrast – Hintergrund wie gezeichnet (auch aus Geschwister-Elementen, z. B. Cookie-Dialoge), nicht nur aus der Elternkette.
+ *      v141.6: Panel gegen Seiten-CSS abgeschirmt (Kontrast im Panel auch auf Seiten mit globalen span/div-Regeln).
  */
 
 (function() {
@@ -234,6 +235,15 @@ chrome.storage.local.get(null, (store) => {
                     font-size:10px;color:#fecaca;display:none;"></div>
             </div>
         `;
+        // v141.6: Seiten-CSS (z. B. "div { background:#fdfdff }", "span { color:#777 }") darf nicht ins Panel
+        // durchschlagen. Doppelte ID für hohe Spezifität; Inline-Styles des Panels gelten weiter; SVG ausgenommen,
+        // weil "all" sonst fill/stroke zurücksetzt.
+        if (!document.getElementById('a11y-panel-reset')) {
+            const r = document.createElement('style');
+            r.id = 'a11y-panel-reset';
+            r.textContent = '#a11y-panel#a11y-panel *:not(svg):not(svg *) { all: revert; }';
+            (document.head || document.documentElement).appendChild(r);
+        }
         document.body.appendChild(panel);
         document.getElementById('a11y-toggle-btn').addEventListener('click', toggleHighlight);
         document.getElementById('a11y-ai-btn').addEventListener('click', toggleAI);
