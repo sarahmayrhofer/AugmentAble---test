@@ -20,6 +20,14 @@ export const isTest = (file) => createHash('sha256').update('augmentable-split-2
 
 // AAA- und best-practice-Regeln von axe (WCAG 2.1 A/AA = alles andere)
 const AAA = new Set(['color-contrast-enhanced', 'identical-links-same-purpose', 'meta-refresh-no-exceptions', 'region', 'landmark-one-main', 'page-has-heading-one', 'heading-order', 'landmark-unique', 'landmark-no-duplicate-banner', 'landmark-no-duplicate-contentinfo', 'landmark-no-duplicate-main', 'landmark-complementary-is-top-level', 'landmark-banner-is-top-level', 'landmark-contentinfo-is-top-level', 'landmark-main-is-top-level', 'empty-heading', 'empty-table-header', 'skip-link', 'tabindex', 'scrollable-region-focusable', 'image-redundant-alt', 'label-title-only', 'aria-allowed-role', 'aria-dialog-name', 'aria-text', 'aria-treeitem-name', 'accesskeys', 'frame-tested', 'presentation-role-conflict', 'table-duplicate-name', 'p-as-heading', 'css-orientation-lock', 'focus-order-semantics', 'hidden-content', 'label-content-name-mismatch', 'target-size']);
+// Nachträglich (nicht präregistriert), siehe studie/PRAEREGISTRIERUNG.md, Änderung vom 14.12.2026:
+// - Kontrastkorrekturen setzen keinen Namen und fielen deshalb aus dem strengen Recall heraus, obwohl sie
+//   über die WCAG-Formel objektiv geprüft sind. "Recall streng, korrigiert" zählt sie als belegt.
+// - Zielbereich = Verstoßtypen, für die AugmentAble Funktionen hat (Kontrast, Namen, Bilder, Formulare, lang,
+//   Landmark-Namen, tabindex). Strukturregeln (region, heading-order, duplicate-id …) behandelt es bewusst nicht.
+const KONTRAST = new Set(['color-contrast', 'color-contrast-enhanced']);
+const ZIEL = new Set(['color-contrast', 'image-alt', 'input-image-alt', 'role-img-alt', 'svg-img-alt', 'area-alt', 'button-name', 'input-button-name', 'link-name', 'label', 'select-name', 'label-title-only', 'html-has-lang', 'html-lang-valid', 'valid-lang', 'landmark-unique', 'tabindex']);
+const belegtKorr = (a) => KONTRAST.has(a.rule) || a.buckets.every((b) => b === 'belegt');
 // Kennzahlen je Seite (gleiche Definitionen wie scripts/report.mjs)
 function perPage(p) {
   const ann = (p.annotations || []).filter((a) => a.status !== 'nicht zuordenbar');
@@ -30,6 +38,10 @@ function perPage(p) {
     behoben44: (p.annotations || []).filter((a) => a.status44 === 'behoben').length,
     behoben44Streng: (p.annotations || []).filter((a) => a.status44 === 'behoben' && (a.buckets44 || []).every((b) => b === 'belegt')).length,
     behobenStreng: ann.filter((a) => a.status === 'behoben' && a.buckets.every((b) => b === 'belegt')).length,
+    behobenStrengKorr: ann.filter((a) => a.status === 'behoben' && belegtKorr(a)).length,
+    zuordenbarZiel: ann.filter((a) => ZIEL.has(a.rule)).length,
+    behobenZiel: ann.filter((a) => ZIEL.has(a.rule) && a.status === 'behoben').length,
+    behobenZielStreng: ann.filter((a) => ZIEL.has(a.rule) && a.status === 'behoben' && belegtKorr(a)).length,
     ueberschrieben: p.overwritten.length,
     warntext: p.warnTitles.length,
     // neu = nachher, aber nicht vorher; ohne Aufrücker AA→AAA (vorher color-contrast, jetzt nur noch color-contrast-enhanced = Verbesserung)
@@ -52,6 +64,9 @@ const files = [...a.keys()].filter((f) => b.has(f)).sort();
 const METRICS = [
   { key: 'recall', name: 'Recall (axe), annotierte Verstöße', fmt: 'pct', f: (rows) => ratio(rows, 'behoben', 'zuordenbar'), better: 'höher' },
   { key: 'recall_streng', name: 'Recall streng (nur belegte Namen)', fmt: 'pct', f: (rows) => ratio(rows, 'behobenStreng', 'zuordenbar'), better: 'höher' },
+  { key: 'recall_streng_korr', name: 'Recall streng, korrigiert (Kontrast zählt) – nachträglich', fmt: 'pct', f: (rows) => ratio(rows, 'behobenStrengKorr', 'zuordenbar'), better: 'höher' },
+  { key: 'recall_ziel', name: 'Recall im Zielbereich (axe) – nachträglich', fmt: 'pct', f: (rows) => ratio(rows, 'behobenZiel', 'zuordenbarZiel'), better: 'höher' },
+  { key: 'recall_ziel_streng', name: 'Recall im Zielbereich, streng korrigiert – nachträglich', fmt: 'pct', f: (rows) => ratio(rows, 'behobenZielStreng', 'zuordenbarZiel'), better: 'höher' },
   { key: 'recall44', name: 'Recall, Zuordnung mit axe 4.4', fmt: 'pct', f: (rows) => ratio(rows, 'behoben44', 'zuordenbar44'), better: 'höher' },
   { key: 'recall44_streng', name: 'Recall streng, Zuordnung mit axe 4.4', fmt: 'pct', f: (rows) => ratio(rows, 'behoben44Streng', 'zuordenbar44'), better: 'höher' },
   { key: 'ueberschrieben', name: 'überschriebene Namen je Seite', fmt: 'num', f: (rows) => mean(rows, 'ueberschrieben'), better: 'niedriger' },
