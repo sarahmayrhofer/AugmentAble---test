@@ -37,7 +37,7 @@ Alle Recall-Kennzahlen werden mit beiden Zuordnungen berichtet: axe 4.10.3 (Prü
 
 ## Prüfung der Testfälle
 
-Die Testfälle je Kritikpunkt (35, Stand v141.6) sind Regressionstests, keine Wirksamkeitsmessung. Ihre Empfindlichkeit wird mit **Mutationstests** geprüft (`npm run test:mutation`): Jede Mutation baut einen typischen Fehler ins Skript ein, und mindestens ein Testfall muss sie erkennen. Ziel: alle Mutationen erkannt; nicht erkannte Mutationen werden als Lücke berichtet und durch neue Testfälle geschlossen.
+Die Testfälle je Kritikpunkt (40, Stand v141.7) sind Regressionstests, keine Wirksamkeitsmessung. Ihre Empfindlichkeit wird mit **Mutationstests** geprüft (`npm run test:mutation`): Jede Mutation baut einen typischen Fehler ins Skript ein, und mindestens ein Testfall muss sie erkennen. Ziel: alle Mutationen erkannt; nicht erkannte Mutationen werden als Lücke berichtet und durch neue Testfälle geschlossen.
 
 ## Was nicht vorab festgelegt ist
 

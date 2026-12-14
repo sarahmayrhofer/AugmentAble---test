@@ -1,18 +1,18 @@
 # AugmentAble – Testumgebung und Evaluation
 
-AugmentAble v141.6 (Userscript und Chrome-Erweiterung), Repository `sarahmayrhofer/AugmentAble---test`
+AugmentAble v141.7 (Userscript und Chrome-Erweiterung), Repository `sarahmayrhofer/AugmentAble---test`
 
 Dieser Bericht beschreibt die Testumgebung von AugmentAble und ihre Ergebnisse. Alle Zahlen stammen aus automatisierten, öffentlich nachvollziehbaren GitHub-Actions-Läufen (Abschnitt 8). Hypothesen, Kennzahlen und Entscheidungsregeln sind vorab festgelegt (`studie/PRAEREGISTRIERUNG.md`).
 
 ## 1. Zusammenfassung
 
-AugmentAble ist eine Browser-Erweiterung, mit der blinde und sehbeeinträchtigte Menschen Barrieren auf fremden Webseiten selbst abmildern: Kontrast, fehlende Namen von Bedienelementen, Sprache der Seite, Landmarks und, nach ausdrücklicher Zustimmung, KI-Bildbeschreibungen. Verglichen wird die aktuelle Version v141 mit der Ausgangsversion v140.
+AugmentAble ist eine Browser-Erweiterung, mit der blinde und sehbeeinträchtigte Menschen Barrieren auf fremden Webseiten selbst abmildern: Kontrast, fehlende Namen von Bedienelementen und eingebetteten Inhalten, gesperrter Zoom, Sprache der Seite, Landmarks und, nach ausdrücklicher Zustimmung, KI-Bildbeschreibungen. Verglichen wird die aktuelle Version v141 mit der Ausgangsversion v140.
 
-Die Testumgebung hat sieben automatisierte Ebenen, von 35 Testfällen über einen Mutationstest bis zur gepaarten Evaluation auf rund 575 Seiten des AccessGuru-Benchmarks und 100 Fotos aus VizWiz. Dazu kommen ein präregistrierter Auswertungsplan, eine zurückgehaltene Testmenge und Bootstrap-Intervalle. Interviews mit Screenreader-Nutzer:innen bilden die achte, qualitative Ebene.
+Die Testumgebung hat sieben automatisierte Ebenen, von 40 Testfällen über einen Mutationstest bis zur gepaarten Evaluation auf rund 575 Seiten des AccessGuru-Benchmarks und 100 Fotos aus VizWiz. Dazu kommen ein präregistrierter Auswertungsplan, eine zurückgehaltene Testmenge und Bootstrap-Intervalle. Interviews mit Screenreader-Nutzer:innen bilden die achte, qualitative Ebene.
 
-Von 11 präregistrierten Hypothesen sind auf der Testmenge 6 live und offline bestätigt, 2 weitere nur live; 1 ist nicht bestätigt (vereinzelte neue Kontrastmeldungen), 1 teilweise, 1 wird nur berichtet. Eine nachträgliche Holm-Korrektur ändert kein Urteil. v141 setzt keine vorgelesenen Warntexte mehr und überschreibt kaum noch vorhandene Namen (offline 0,04 statt 2,69 je Seite). Alle 293 Kontrastfälle unter AA werden behoben. Die KI-Beschreibungen sind den menschlichen so ähnlich wie Menschen untereinander.
+Von 11 präregistrierten Hypothesen sind auf der Testmenge 6 live und offline bestätigt, 2 weitere nur live; 1 ist nicht bestätigt (vereinzelte neue Kontrastmeldungen), 1 teilweise, 1 wird nur berichtet. Eine nachträgliche Holm-Korrektur ändert kein Urteil. v141 setzt keine vorgelesenen Warntexte mehr und überschreibt kaum noch vorhandene Namen (offline 0,05 statt 2,69 je Seite). Alle 293 Kontrastfälle unter AA werden behoben. Die KI-Beschreibungen sind den menschlichen so ähnlich wie Menschen untereinander.
 
-Bezogen auf alle annotierten Verstöße behebt AugmentAble inhaltlich nur einen kleinen Teil (strenger Recall rund 6 %), weil es Strukturfehler bewusst nicht behandelt. Bei den Barrieren, für die es gebaut ist, behebt v141 rund ein Drittel inhaltlich belegt, signifikant mehr als v140 (Testmenge: live 33,9 % gegen 21,0 %, offline 32,1 % gegen 22,6 %). Ob es die Nutzung erleichtert, beantworten die geplanten Interviews.
+Bezogen auf alle annotierten Verstöße behebt AugmentAble inhaltlich nur einen kleinen Teil (strenger Recall rund 10 %, v140 rund 7 %), weil es Strukturfehler bewusst nicht behandelt. Bei den Barrieren, für die es gebaut ist, behebt v141 rund 40 % inhaltlich belegt, etwa doppelt so viel wie v140 (Testmenge: live 40,2 % gegen 18,9 %, offline 39,2 % gegen 20,3 %). Ob es die Nutzung erleichtert, beantworten die geplanten Interviews.
 
 ## 2. Gegenstand und Abgrenzung
 
@@ -68,9 +68,9 @@ Datenschutz:
 
 | # | Ebene | Frage | Orakel (woher die Erwartung kommt) | Ausführung |
 |---|---|---|---|---|
-| 1 | Testfälle je Kritikpunkt (35) | Erfüllt v141 jede Anforderung aus der Betreuer-Kritik K1–K10? | WCAG-Kontrastformel, Accessible-Name-Berechnung des Browsers, axe-core, Kritikpunkte des Betreuers | jeder Push |
-| 2 | Mutationstest (15 Mutationen) | Erkennen die Testfälle typische Fehler? | eingebaute Fehler müssen mindestens einen Testfall brechen | jeder Push |
-| 3 | Chrome-Erweiterung | Verhält sich die ausgelieferte Erweiterung wie das Skript? | dieselben 35 Testfälle, dazu Einstellungen, Host-Sperre, KI-Pfad | jeder Push |
+| 1 | Testfälle je Kritikpunkt (40) | Erfüllt v141 jede Anforderung aus der Betreuer-Kritik K1–K10 und die Zusatzfunktionen? | WCAG-Kontrastformel, Accessible-Name-Berechnung des Browsers, axe-core, Kritikpunkte des Betreuers | jeder Push |
+| 2 | Mutationstest (18 Mutationen) | Erkennen die Testfälle typische Fehler? | eingebaute Fehler müssen mindestens einen Testfall brechen | jeder Push |
+| 3 | Chrome-Erweiterung | Verhält sich die ausgelieferte Erweiterung wie das Skript? | dieselben 40 Testfälle, dazu Einstellungen, Host-Sperre, KI-Pfad | jeder Push |
 | 4 | Proxy (14 Fälle) | Codes, Limits, Cache, Bereinigung, Datenschutzseite | Spezifikation des Proxys | jeder Push |
 | 5 | KI-Check | Liefern alle Modelle der Ersatzkette brauchbare Alt-Texte? Funktioniert der Weg Erweiterung → Proxy → Modell? | Formatregeln (ein Satz, ≤ 125 Zeichen, keine Listen); je Lauf ein neues Bild, damit das Modell wirklich gefragt wird, dann Cache-Treffer, dann falscher Code | manuell, bei Modelländerung |
 | 6 | Volle Evaluation | Wirkung auf echten Seiten und Bildern | axe-core 4.10.3 und 4.4.3, AccessGuru-Expertenannotationen, VizWiz-Beschreibungen von Menschen | manuell; live und offline |
@@ -85,7 +85,7 @@ Die Erwartungen der Ebenen 1–7 stammen aus Quellen außerhalb des Codes: WCAG,
 |---|---|---|---|
 | AccessGuru | Benchmark der Universität Stuttgart (DaRUS): Snapshots realer Webseiten mit annotierten Verstößen (Syntax, Layout, Semantik) und Expertenkorrekturen | ca. 575 auswertbare Seiten, 3.432 annotierte Verstöße, 55 semantische Fälle | Recall, Schäden, Kontrast, Laufzeit |
 | VizWiz Captions | Fotos, die blinde Menschen aufgenommen haben, mit je 5 Beschreibungen von Menschen (Gurari et al., 2020) | feste Stichprobe n = 100 (Seed 42), davon 20 mit deutscher Seite | Qualität und Sprache der KI-Beschreibungen |
-| Testfälle | eigene Minimalseiten, je eine Anforderung | 35 | Regression, Mutationstest |
+| Testfälle | eigene Minimalseiten, je eine Anforderung | 40 | Regression, Mutationstest |
 
 Netz: Jede Seite läuft zweimal. *live* lädt Bilder und CSS aus dem Netz, damit die KI und der echte Hintergrund wirksam sind. *offline* blockiert Netzanfragen und ist deshalb stabil, ohne Seitendynamik.
 
@@ -119,7 +119,7 @@ Bei jedem Push laufen Testfälle, Mutationstest, Erweiterung und Proxy (Workflow
 
 ## 5. Ergebnisse
 
-Quelle, soweit nicht anders angegeben: volle Evaluation live (Lauf 49174063015, 572 Seiten, Testmenge 174) und offline (Lauf 49035553972, 578 Seiten, Testmenge 175), jeweils v140 gegen v141.6, KI an.
+Quelle, soweit nicht anders angegeben: volle Evaluation live (Lauf 49276839455, 573 Seiten, Testmenge 174) und offline (Lauf 49276846400, 578 Seiten, Testmenge 175), jeweils v140 gegen v141.7, KI an.
 
 ### 5.1 Präregistrierte Hypothesen
 
@@ -127,36 +127,36 @@ Testmenge, Differenz v141 − v140 [95-%-Intervall]. Die Präregistrierung legt 
 
 | Nr | Hypothese | live | offline | Regel | Urteil |
 |---|---|---|---|---|---|
-| H1 | weniger überschriebene Namen | −2,78 [−4,86; −1,20] | −3,02 [−5,09; −1,45] | Intervall < 0 | bestätigt |
+| H1 | weniger überschriebene Namen | −2,78 [−4,86; −1,19] | −3,02 [−5,09; −1,45] | Intervall < 0 | bestätigt |
 | H2 | keine Warntexte im `title` | v141: 0 | v141: 0 | = 0 | bestätigt |
-| H3 | nicht mehr neue Verstöße | −0,74 [−2,18; +0,28] | +0,09 [−0,51; +0,77] | obere Grenze ≤ 0,5 | nur live erfüllt |
-| H4 | keine neuen AA-Kontrastverstöße | +0,07 [−0,09; +0,30] | +0,13 [0,00; +0,34] | obere Grenze ≤ 0,05 | nicht bestätigt |
-| H5 | mindestens so viele A/AA-Verstöße behoben | −2,81 [−6,75; −0,04] | −0,58 [−2,66; +1,24] | obere Grenze ≤ 0 | nur live erfüllt |
-| H6 | strenger Recall unverändert | −0,1 P. [−0,6; +0,3] | −0,3 P. [−0,9; +0,3] | Intervall enthält 0 oder > 0 | bestätigt |
-| H7 | KI so nah an Menschen wie Menschen untereinander (SBERT) | +0,015 [−0,005; +0,034] | | untere Grenze ≥ −0,03 | bestätigt |
-| H8 | dasselbe mit CIDEr-D | KI 0,745, Mensch 0,777; Differenz [−0,198; +0,121] | | nur berichtet | kein Unterschied nachweisbar |
+| H3 | nicht mehr neue Verstöße | −0,95 [−1,94; −0,05] | +0,09 [−0,51; +0,77] | obere Grenze ≤ 0,5 | nur live erfüllt |
+| H4 | keine neuen AA-Kontrastverstöße | −0,05 [−0,41; +0,26] | +0,13 [0,00; +0,34] | obere Grenze ≤ 0,05 | nicht bestätigt |
+| H5 | mindestens so viele A/AA-Verstöße behoben | −3,22 [−7,18; −0,31] | −0,82 [−2,95; +1,03] | obere Grenze ≤ 0 | nur live erfüllt |
+| H6 | strenger Recall nicht niedriger | +3,2 P. [+1,9; +4,5] | +3,4 P. [+1,9; +5,0] | Intervall enthält 0 oder > 0 | bestätigt (v141 höher) |
+| H7 | KI so nah an Menschen wie Menschen untereinander (SBERT) | +0,011 [−0,011; +0,031] | | untere Grenze ≥ −0,03 | bestätigt |
+| H8 | dasselbe mit CIDEr-D | KI 0,769, Mensch 0,777; Differenz [−0,147; +0,129] | | nur berichtet | kein Unterschied nachweisbar |
 | H9 | Alt-Text in der Sprache der Seite | 20/20 | | ≥ 19/20 | bestätigt |
-| H10 | KI stabil (zwei Läufe) | 0,893 [0,874; 0,911] | | Mittel ≥ 0,7 | bestätigt |
-| H11 | Zuordnung mit axe 4.4 ändert H6 nicht und ordnet mehr zu | strenger Recall −0,5 P. [−1,4; +0,4]; zuordenbar 1394 statt 2433 | | gleiche Aussage und mehr zuordenbar | teilweise (gleiche Aussage, aber weniger zuordenbar) |
+| H10 | KI stabil (zwei Läufe) | 0,875 [0,853; 0,895] | | Mittel ≥ 0,7 | bestätigt |
+| H11 | Zuordnung mit axe 4.4 ändert H6 nicht und ordnet mehr zu | strenger Recall +3,1 P. [+1,1; +5,2], offline +4,2 P. [+1,8; +6,8]; zuordenbar 1395 statt 2440 | | gleiche Aussage und mehr zuordenbar | teilweise (gleiche Aussage, aber weniger zuordenbar) |
 
 Damit sind 6 Hypothesen bestätigt (H1, H2, H6, H7, H9, H10), 2 nur live erfüllt (H3, H5), 1 nicht bestätigt (H4), 1 teilweise bestätigt (H11) und 1 nur berichtet (H8).
 
-Über alle Seiten (live) sind H3 (−0,60 [−1,73; +0,24]), H4 (−0,15 [−0,41; +0,03]) und H5 (−5,48 [−8,44; −2,79]) erfüllt.
+Über alle Seiten sind H3 und H5 live und offline erfüllt (H3: −0,36 [−1,05; +0,38] bzw. −0,09 [−0,46; +0,29]; H5: −5,48 [−8,16; −3,10] bzw. −2,68 [−4,82; −0,85]), H4 nur live (−0,23 [−0,57; +0,02]; offline 0,00 [−0,15; +0,12]).
 
-Sensitivitätsanalyse (nachträglich): Die Holm-Korrektur über H1, H3, H4 und H5 ändert kein Urteil. Auf der Testmenge live bleiben H1 (p = 0,001), H3 (p = 0,021) und H5 (p = 0,048) erfüllt, H4 nicht (p = 0,57). Offline ist nur H1 erfüllt (p = 0,001; H3 p = 0,34, H4 p = 0,82, H5 p = 0,60). Als Äquivalenztest formuliert ist H6 ab einer Grenze von ±0,52 Prozentpunkten (live) bzw. ±0,79 (offline) bestätigt.
+Sensitivitätsanalyse (nachträglich): Die Holm-Korrektur über H1, H3, H4 und H5 ändert kein Urteil. Auf der Testmenge live bleiben H1 (p = 0,001), H3 (p = 0,002) und H5 (p = 0,017) erfüllt, H4 nicht (p = 0,31). Offline ist nur H1 erfüllt (p = 0,001; H3 p = 0,34, H4 p = 0,82, H5 p = 0,43). Für H6 ist kein Äquivalenztest mehr nötig, weil der strenge Recall in beiden Modi signifikant steigt.
 
 Deutung:
 - H3 und H5: Live liegen beide Intervalle innerhalb der Grenzen, offline sind sie zu breit. Die Punktschätzer liegen in beiden Modi zugunsten von v141 oder nahe 0. Ein Nachteil von v141 zeigt sich nicht.
-- H4: v141 erzeugt auf der Testmenge vereinzelt neue AA-Kontrastmeldungen (live 0,14, offline 0,13 je Seite). Über alle Seiten ist v141 live nicht schlechter als v140 (0,26 gegen 0,42 je Seite), offline gleich (0,07). Die Ursache ist offen und wird an der Entwicklungsmenge untersucht.
-- H11: axe 4.4.3 findet auf den heutigen Seiten-Snapshots weniger annotierte Elemente wieder als axe 4.10.3. Die Schlussfolgerung zum strengen Recall hängt nicht von der Version ab.
+- H4: v141 erzeugt auf der Testmenge vereinzelt neue AA-Kontrastmeldungen (live 0,14 gegen 0,18 bei v140, offline 0,13 gegen 0,00 je Seite). Über alle Seiten ist v141 live nicht schlechter als v140 (0,22 gegen 0,45 je Seite), offline gleich (0,07). Die Ursache ist offen und wird an der Entwicklungsmenge untersucht.
+- H6 und H11: Der strenge Recall steigt mit beiden axe-Versionen, die Schlussfolgerung hängt also nicht von der Version ab. axe 4.4.3 findet auf den heutigen Seiten-Snapshots aber weniger annotierte Elemente wieder als axe 4.10.3, deshalb ist H11 nur teilweise erfüllt.
 
 ### 5.2 Testfälle, Mutationstest, Erweiterung, Proxy
 
 | Ebene | Ergebnis |
 |---|---|
-| Testfälle je Kritikpunkt | v141: 35/35, v140: 7/35 |
-| Mutationstest | 14/14 erkannt; 1 Mutation ist äquivalent (ändert das Verhalten nicht) und wird nicht gezählt |
-| Chrome-Erweiterung | 40/40 |
+| Testfälle je Kritikpunkt | v141: 40/40, v140: 10/40 |
+| Mutationstest | 17/17 erkannt; 1 Mutation ist äquivalent (ändert das Verhalten nicht) und wird nicht gezählt |
+| Chrome-Erweiterung | 45/45 |
 | Proxy | 14/14 |
 | KI-Check mit Ende-zu-Ende über den echten Proxy | 40/40: neues Bild vom Modell beschrieben, dasselbe Bild aus dem Cache, falscher Code abgelehnt |
 
@@ -167,6 +167,7 @@ Die Testfälle decken die Kritikpunkte K1–K10 ab:
 - falsches `lang`, robuste Verarbeitung ungewöhnlicher IDs
 - KI ohne Zustimmung (auch mit gespeichertem Key), Vorschlagslisten der KI
 - Barrieren im eigenen Panel, auch auf Seiten mit globalem CSS
+- gesperrter Zoom, eingebettete Inhalte (iframes) ohne Namen; vorhandene Namen bleiben, ohne Herkunft wird nicht geraten
 
 ### 5.3 KI-Bildbeschreibung
 
@@ -175,12 +176,12 @@ VizWiz, Standardmodell Qwen3-VL-30B (n = 100, jedes Bild zweimal ohne Cache):
 | Kennzahl | Wert | Einordnung |
 |---|---|---|
 | beschrieben | 100/100 | |
-| SBERT KI ↔ Menschen | 0,572 [0,548; 0,596] | Mensch ↔ Mensch: 0,557 [0,535; 0,580] |
-| Differenz KI − Mensch (gepaart) | +0,015 [−0,005; +0,034] | äquivalent (H7) |
-| CIDEr-D | 0,745 [0,601; 0,898] | Mensch: 0,777 [0,639; 0,931] |
-| Stabilität | 0,893 [0,874; 0,911] | 1,0 = identisch |
+| SBERT KI ↔ Menschen | 0,568 [0,542; 0,594] | Mensch ↔ Mensch: 0,557 [0,535; 0,580] |
+| Differenz KI − Mensch (gepaart) | +0,011 [−0,011; +0,031] | äquivalent (H7) |
+| CIDEr-D | 0,769 [0,630; 0,912] | Mensch: 0,777 [0,639; 0,931] |
+| Stabilität | 0,875 [0,853; 0,895] | 1,0 = identisch |
 | deutsche Seite → deutscher Alt-Text | 20/20 | v140: 0/20 |
-| Länge (Median) / über 125 Zeichen | 82 Zeichen / 1 | |
+| Länge (Median) / über 125 Zeichen | 82 Zeichen / 3 | |
 
 Modellvergleich (Lauf 48186325598, gleiche Stichprobe):
 
@@ -200,7 +201,7 @@ Auf echten Seiten ersetzt die KI nichtssagende Alt-Texte wie Dateinamen („Regi
 |---|---|---|
 | Fälle unter AA behoben | 262 | 293 (alle) |
 | verschlechtert | 25 | 0 |
-| neue AA-Kontrastmeldungen je Seite (alle Seiten, live) | 0,42 | 0,26 |
+| neue AA-Kontrastmeldungen je Seite (alle Seiten, live) | 0,45 | 0,22 |
 
 v141 ermittelt den Hintergrund so, wie er tatsächlich gezeichnet wird (`elementsFromPoint`), einschließlich Transparenz und Hintergründen aus Geschwister-Elementen. Auf dunklem Grund hellt es auf, statt abzudunkeln.
 
@@ -208,17 +209,17 @@ v141 ermittelt den Hintergrund so, wie er tatsächlich gezeichnet wird (`element
 
 | Kennzahl (Testmenge, live) | v140 | v141 | Differenz [95 %] |
 |---|---|---|---|
-| Recall (axe 4.10) | 20,2 % | 13,9 % | −6,3 P. [−9,0; −3,9] |
-| Recall streng | 6,2 % | 6,1 % | −0,1 P. [−0,6; +0,3] |
-| Recall, Zuordnung mit axe 4.4 | 11,6 % | 8,2 % | −3,4 P. [−6,9; −0,2] |
-| Recall streng, Zuordnung mit axe 4.4 | 1,7 % | 1,2 % | −0,5 P. [−1,4; +0,4] |
+| Recall (axe 4.10) | 20,3 % | 17,5 % | −2,8 P. [−6,0; +0,2] |
+| Recall streng | 6,3 % | 9,4 % | +3,2 P. [+1,9; +4,5] |
+| Recall, Zuordnung mit axe 4.4 | 12,0 % | 11,3 % | −0,7 P. [−4,9; +3,2] |
+| Recall streng, Zuordnung mit axe 4.4 | 1,6 % | 4,7 % | +3,1 P. [+1,1; +5,2] |
 
 | Kennzahl (alle Seiten) | v140 | v141 |
 |---|---|---|
-| Präzision gesetzter Labels: streng / großzügig | 53,1 % / 60,9 % | 38,0 % / 100 % |
+| Präzision gesetzter Labels: streng / großzügig | 54,0 % / 61,6 % | 38,2 % / 100 % |
 | semantische Fälle: verändert / näher an Experten / weiter weg | 8 / 2 / 4 | 0 / 0 / 0 |
 
-Der Recall nach axe ist bei v141 niedriger, weil v141 keine Platzhalter wie „Button“ oder „Link“ setzt. axe zählt solche Platzhalter als behoben, Screenreader-Nutzer:innen gewinnen dadurch aber keine Information. Der strenge Recall ist bei beiden Versionen gleich und absolut niedrig. Das hat drei Gründe:
+Der Recall nach axe ist bei v141 etwas niedriger (offline signifikant: −4,3 P. [−8,2; −0,8]), weil v141 keine Platzhalter wie „Button“ oder „Link“ setzt. axe zählt solche Platzhalter als behoben, Screenreader-Nutzer:innen gewinnen dadurch aber keine Information. Der strenge Recall ist bei v141 signifikant höher, vor allem weil v141 gesperrten Zoom aufhebt und eingebetteten Inhalten einen Namen aus ihrer Herkunft gibt (Abschnitt 5.6). Absolut bleibt er niedrig. Das hat drei Gründe:
 
 1. Rund zwei Drittel der annotierten Verstöße sind Strukturfehler (`region`, doppelte IDs, fehlender Hauptbereich oder H1, Überschriftenreihenfolge, ARIA-Rollen). AugmentAble behandelt sie bewusst nicht, weil eine automatische Änderung die Struktur verschiebt, mit der Screenreader-Nutzer:innen navigieren.
 2. Leere Links (186 zuordenbare Fälle, größter Einzelblock) erhalten keinen Namen, wenn es keine inhaltliche Quelle gibt; v141 rät nicht.
@@ -228,38 +229,50 @@ Zwei nachträglich ergänzte Kennzahlen ordnen das ein (protokolliert in `studie
 
 | Kennzahl | live: v140 / v141, Differenz [95 %] | offline: v140 / v141, Differenz [95 %] |
 |---|---|---|
-| Recall streng, korrigiert (Kontrastkorrekturen zählen) | 6,8 % / 11,0 %, +4,2 P. [+2,7; +5,9] | 7,2 % / 10,1 %, +3,0 P. [+1,6; +4,7] |
-| Recall im Zielbereich (nur Verstoßtypen, für die AugmentAble Funktionen hat), nach axe | 50,7 % / 41,3 %, −9,4 P. [−18,0; −1,2] | 53,3 % / 37,7 %, −15,6 P. [−25,2; −5,7] |
-| Recall im Zielbereich, streng korrigiert | 21,0 % / 33,9 %, +13,0 P. [+8,3; +17,7] | 22,6 % / 32,1 %, +9,4 P. [+5,1; +14,5] |
+| Recall streng, korrigiert (Kontrastkorrekturen zählen) | 6,8 % / 14,3 %, +7,5 P. [+5,6; +9,5] | 7,2 % / 13,9 %, +6,7 P. [+4,7; +8,8] |
+| Recall im Zielbereich (nur Verstoßtypen, für die AugmentAble Funktionen hat), nach axe | 45,7 % / 46,9 %, +1,2 P. [−7,7; +9,4] | 47,7 % / 44,3 %, −3,4 P. [−13,9; +6,7] |
+| Recall im Zielbereich, streng korrigiert | 18,9 % / 40,2 %, +21,3 P. [+16,5; +26,4] | 20,3 % / 39,2 %, +19,0 P. [+13,5; +24,5] |
 
-Im Zielbereich behebt v141 rund ein Drittel der Verstöße inhaltlich belegt, signifikant mehr als v140. Der höhere axe-Recall von v140 geht auf Platzhalter zurück.
+Zum Zielbereich gehören Kontrast, Alt-Texte, Namen von Buttons, Links und Formularfeldern, Sprache, Landmark-Namen, `tabindex`, Namen eingebetteter Inhalte (`frame-title`) und gesperrter Zoom (`meta-viewport`). Dort behebt v141 rund 40 % der Verstöße inhaltlich belegt, etwa doppelt so viel wie v140. Nach axe gezählt sind beide Versionen gleichauf; der Vorsprung von v140 dort geht auf Platzhalter zurück.
 
 Einen Teil der Namen leitet v141 aus CSS-Klassen ab (`btn-close` → „btn close“). Die großzügige Präzision von 100 % setzt voraus, dass diese Namen stimmen. Die tatsächliche Präzision ermittelt die Handbewertung (`studie/HANDBEWERTUNG.md`).
 
-### 5.6 Schäden und Nebenwirkungen
+### 5.6 Zoom und eingebettete Inhalte
+
+v141 hebt eine Zoom-Sperre der Seite auf (`user-scalable=no`, `maximum-scale` unter 5) und lässt den übrigen viewport-Inhalt unverändert. iframes ohne zugänglichen Namen erhalten den Titel des eingebetteten Dokuments oder einen Namen aus ihrer Herkunft (etwa „YouTube-Video“, „Google-Karte“, sonst „Eingebetteter Inhalt von <Host>“). Vorhandene Namen bleiben, ohne Adresse wird nichts gesetzt.
+
+| axe-Regel (alle Seiten), Knoten vorher → nachher | v140 live | v141 live | v140 offline | v141 offline |
+|---|---|---|---|---|
+| `frame-title` | 87 → 101 | 89 → 37 | 76 → 76 | 76 → 21 |
+| `meta-viewport` | 44 → 44 | 44 → 0 | 45 → 45 | 45 → 0 |
+| `meta-viewport-large` | 9 → 9 | 9 → 0 | 9 → 9 | 9 → 0 |
+
+Von den 52 annotierten Zoom-Verstößen behebt v141 alle (live 51 von 51 zuordenbaren), v140 keinen. Die verbleibenden `frame-title`-Meldungen betreffen iframes ohne Adresse oder solche, die erst nach der Korrektur nachgeladen werden.
+
+### 5.7 Schäden und Nebenwirkungen
 
 | Kennzahl (alle Seiten) | v140 | v141 |
 |---|---|---|
-| `title` mit Warntext je Seite | 1,79 | 0 |
-| überschriebene Namen je Seite, offline | 2,69 (1553) | 0,04 (26) |
-| überschriebene Namen je Seite, live | 3,28 (1878) | 1,72 (982) |
+| `title` mit Warntext je Seite | 1,8 | 0 |
+| überschriebene Namen je Seite, offline | 2,69 (1553) | 0,05 (27) |
+| überschriebene Namen je Seite, live | 3,42 (1999) | 0,99 (569) |
 | `lang` gesetzt / davon falsche Sprache | 48 / 2 | 31 / 1 |
-| `aria-label` auf `<a>` ohne `href` | 275 | 0 |
+| `aria-label` auf `<a>` ohne `href` | 274 | 0 |
 | Verstöße des eingeblendeten Panels je Seite (live / offline) | 2,32 / 2,02 | 0 / 0 |
 | Seiten mit Skriptabsturz | 1 | 0 |
 
-Live sind die absoluten Zahlen höher, weil sich Seiten zwischen den Messungen selbst ändern. Drei Seiten (npr.org, samsung.com, lenovo.com) bauen ihren Inhalt nach dem Laden um und machen unter beiden Versionen rund 700 der „überschriebenen“ Namen aus. Dazu kommen etwa 100 Dateinamen und Platzhalter-Alt-Texte, die die KI beabsichtigt ersetzt. Über alle Seiten ist der Unterschied live deshalb nicht signifikant (−1,57 [−2,87; +0,08]), auf der Testmenge und offline schon. Der gepaarte Vergleich gleicht die Seitendynamik aus, die Offline-Messung zeigt die Wirkung des Skripts allein.
+Live sind die absoluten Zahlen höher, weil sich Seiten zwischen den Messungen selbst ändern: Einige Seiten bauen ihren Inhalt nach dem Laden um, und die KI ersetzt beabsichtigt Dateinamen und Platzhalter-Alt-Texte. Der Unterschied ist trotzdem in beiden Modi signifikant, live über alle Seiten −2,42 [−3,35; −1,60]. Der gepaarte Vergleich gleicht die Seitendynamik aus, die Offline-Messung zeigt die Wirkung des Skripts allein.
 
-### 5.7 Laufzeit
+### 5.8 Laufzeit
 
 Hauptthread-Zeit nach dem Einfügen des Skripts (Chrome DevTools, TaskDuration), offline, 578 Seiten. Die Zusatzlast ist die Differenz zu einem gleich langen Fenster ohne Skript auf derselben Seite (jede fünfte Seite, fest über einen Hash).
 
 | | v140 | v141 |
 |---|---|---|
-| synchrone Laufzeit beim Start, Median / 95. Perzentil | 11 ms / 42 ms | 22 ms / 77 ms |
-| Zusatzlast durch das Skript, Median / 95. Perzentil (n = 115) | 12 ms / 44 ms | 16 ms / 69 ms |
+| synchrone Laufzeit beim Start, Median / 95. Perzentil | 13 ms / 50 ms | 26 ms / 98 ms |
+| Zusatzlast durch das Skript, Median / 95. Perzentil (n = 115) | 11 ms / 54 ms | 20 ms / 97 ms |
 
-Die Zusatzlast liegt im Median unter der Dauer eines Bildes bei 60 Hz (16,7 ms) und bleibt auch im 95. Perzentil unter 100 ms, der üblichen Grenze für wahrnehmbare Verzögerung. v141 kostet etwas mehr als v140, weil es den Hintergrund über `elementsFromPoint` bestimmt. KI-Anfragen laufen asynchron und sind nicht enthalten. Live liegt die Zusatzlast von v141 im Median bei 23 ms (v140: 16 ms); das 95. Perzentil (v141: 422 ms, v140: 734 ms) wird dort von nachladenden Seiteninhalten bestimmt und ist zwischen den Messfenstern nicht vergleichbar.
+Die Zusatzlast liegt im Median bei rund einem Bild bei 60 Hz (16,7 ms) und bleibt auch im 95. Perzentil knapp unter 100 ms, der üblichen Grenze für wahrnehmbare Verzögerung. v141 kostet etwas mehr als v140, weil es den Hintergrund über `elementsFromPoint` bestimmt und mehr Korrekturen ausführt. KI-Anfragen laufen asynchron und sind nicht enthalten. Live liegt die Zusatzlast von v141 im Median bei 25 ms (v140: 13 ms); das 95. Perzentil (v141: 572 ms, v140: 261 ms) wird dort von nachladenden Seiteninhalten bestimmt und ist zwischen den Messfenstern nicht vergleichbar.
 
 ## 6. Grenzen
 
@@ -267,7 +280,7 @@ Die Zusatzlast liegt im Median unter der Dauer eines Bildes bei 60 Hz (16,7 ms) 
 2. axe als Maßstab. axe prüft Regeln, nicht Verständlichkeit. Ob ein gesetzter Name hilft, zeigen die Handbewertung und die Interviews.
 3. Bildqualität indirekt gemessen. SBERT und CIDEr messen die Nähe zu menschlichen Texten, nicht die Korrektheit. Halluzinationen werden nicht eigens gezählt. VizWiz ist seit 2020 öffentlich und könnte in den Trainingsdaten der Modelle enthalten sein.
 4. Anbieter-Drift. HuggingFace wählt den Inferenzanbieter selbst, und Modelle können abgeschaltet werden. Die Ergebnisse gelten für den Messzeitpunkt. KI-Check und Modellvergleich sind deshalb wiederholbar angelegt.
-5. Synthetische Testfälle. Der Mutationstest zeigt, dass die 35 Testfälle typische Fehler finden, aber nicht, dass sie alle relevanten Fehler abdecken.
+5. Synthetische Testfälle. Der Mutationstest zeigt, dass die 40 Testfälle typische Fehler finden, aber nicht, dass sie alle relevanten Fehler abdecken.
 6. Screenreader nur angenähert. Automatisch geprüft wird der berechnete zugängliche Name, nicht die Ausgabe von NVDA oder JAWS. Dafür gibt es das Screenreader-Protokoll (`studie/SCREENREADER-PROTOKOLL.md`).
 7. Vergleichsgrundlage. Verglichen werden die Ausgangs- und die aktuelle Version sowie der Zustand ohne Skript (axe vorher), nicht andere Werkzeuge.
 8. Teststärke. Auf rund 175 Seiten sind einige Intervalle breiter als die vorab gewählten Grenzen (H3 und H5 offline).
@@ -309,10 +322,10 @@ Bei Code, Testfällen, Auswertungsskripten und Textentwürfen wurde ein KI-Assis
 
 | Lauf | Inhalt |
 |---|---|
-| 49174063015 | volle Evaluation live, v140 ↔ v141.6 |
-| 49035553972 | volle Evaluation offline, v140 ↔ v141.6 |
+| 49276839455 | volle Evaluation live, v140 ↔ v141.7 |
+| 49276846400 | volle Evaluation offline, v140 ↔ v141.7 |
 | 48186325598 | Modellvergleich Qwen3-VL, gemma-4, gemma-3 |
-| 48274689988 | Testfälle 35/35, Mutationstest 14/14, Erweiterung 40/40, Proxy 14/14 |
+| 49276830643 | Testfälle 40/40, Mutationstest 17/17, Erweiterung 45/45, Proxy 14/14 |
 | 48169504271 | KI-Check mit Ende-zu-Ende über den echten Proxy |
 
 Rohdaten (CSV, JSON, Bewertungsbögen, `PAIRED.md`, `COMPARE.md`) liegen jeweils unter *Artifacts* des Laufs.
