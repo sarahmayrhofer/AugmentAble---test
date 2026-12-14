@@ -26,7 +26,7 @@ const AAA = new Set(['color-contrast-enhanced', 'identical-links-same-purpose', 
 // - Zielbereich = Verstoßtypen, für die AugmentAble Funktionen hat (Kontrast, Namen, Bilder, Formulare, lang,
 //   Landmark-Namen, tabindex). Strukturregeln (region, heading-order, duplicate-id …) behandelt es bewusst nicht.
 const KONTRAST = new Set(['color-contrast', 'color-contrast-enhanced']);
-const ZIEL = new Set(['color-contrast', 'image-alt', 'input-image-alt', 'role-img-alt', 'svg-img-alt', 'area-alt', 'button-name', 'input-button-name', 'link-name', 'label', 'select-name', 'label-title-only', 'html-has-lang', 'html-lang-valid', 'valid-lang', 'landmark-unique', 'tabindex']);
+const ZIEL = new Set(['color-contrast', 'image-alt', 'input-image-alt', 'role-img-alt', 'svg-img-alt', 'area-alt', 'button-name', 'input-button-name', 'link-name', 'label', 'select-name', 'label-title-only', 'html-has-lang', 'html-lang-valid', 'valid-lang', 'landmark-unique', 'tabindex', 'frame-title', 'meta-viewport', 'meta-viewport-large']);
 const belegtKorr = (a) => KONTRAST.has(a.rule) || a.buckets.every((b) => b === 'belegt');
 // Kennzahlen je Seite (gleiche Definitionen wie scripts/report.mjs)
 function perPage(p) {

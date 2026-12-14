@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.6
+// @version      141.7
 // @description  AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer
 // @author       AugmentAble
 // @match        *://*/*
@@ -45,6 +45,7 @@
  *      v141.4: KI-Antworten mit mehreren Vorschlägen ("Here are … Option 1: …") werden auf einen Alt-Text gekürzt.
  *      v141.5: Kontrast – Hintergrund wie gezeichnet (auch aus Geschwister-Elementen, z. B. Cookie-Dialoge), nicht nur aus der Elternkette.
  *      v141.6: Panel gegen Seiten-CSS abgeschirmt (Kontrast im Panel auch auf Seiten mit globalen span/div-Regeln).
+ *      v141.7: Zoom wieder erlaubt (user-scalable=no, maximum-scale < 5 entfernt); iframes ohne Namen erhalten einen Namen aus ihrer Herkunft.
  */
 
 (function() {
@@ -588,6 +589,73 @@
         if (fixed > 0) updateStat('misc', fixed);
     }
 
+    // ─── ZOOM UND EINGEBETTETE INHALTE (v141.7) ─────────────────────────────
+    // Zoom: user-scalable=no und maximum-scale < 5 verhindern Vergrößern (WCAG 1.4.4). Beides wird entfernt,
+    // der Rest des viewport-Inhalts bleibt; der ursprüngliche Wert steht in data-a11y-orig.
+    function fixViewport() {
+        let fixed = 0;
+        document.querySelectorAll('meta[name="viewport" i]:not([data-a11y-misc])').forEach(m => {
+            const orig = m.getAttribute('content') || '';
+            const parts = orig.split(/[,;]/).map(p => p.trim()).filter(Boolean);
+            const keep = parts.filter(p => {
+                const [k, v] = p.split('=').map(x => (x || '').trim().toLowerCase());
+                if (k === 'user-scalable') return !(v === 'no' || v === '0');
+                if (k === 'maximum-scale') return parseFloat(v) >= 5;
+                return true;
+            });
+            if (keep.length === parts.length) return;
+            m.setAttribute('data-a11y-orig', orig);
+            m.setAttribute('content', keep.join(', '));
+            m.setAttribute('data-a11y-misc', '1');
+            fixed++; log('🔍 Zoom wieder erlaubt', '#e7f9c4');
+        });
+        if (fixed > 0) updateStat('misc', fixed);
+    }
+
+    // iframes ohne Namen: Name aus der Herkunft (Adresse) ableiten, nie raten.
+    // Bekannte Dienste bekommen einen sprechenden Namen, sonst "Eingebetteter Inhalt von <Domain>".
+    const EMBEDS = [
+        [/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/, 'YouTube-Video', 'YouTube video'],
+        [/(^|\.)vimeo\.com$/, 'Vimeo-Video', 'Vimeo video'],
+        [/(^|\.)google\.[a-z.]+$/, null, null],                       // Google: nach Pfad unterscheiden
+        [/(^|\.)openstreetmap\.org$/, 'Karte (OpenStreetMap)', 'Map (OpenStreetMap)'],
+        [/(^|\.)spotify\.com$/, 'Spotify-Player', 'Spotify player'],
+        [/(^|\.)soundcloud\.com$/, 'SoundCloud-Player', 'SoundCloud player'],
+        [/(^|\.)(twitter\.com|x\.com)$/, 'Beitrag auf X', 'Post on X'],
+        [/(^|\.)instagram\.com$/, 'Instagram-Beitrag', 'Instagram post'],
+        [/(^|\.)facebook\.com$/, 'Facebook-Inhalt', 'Facebook content'],
+        [/(^|\.)(doubleclick\.net|googlesyndication\.com|adnxs\.com|amazon-adsystem\.com|criteo\.com)$/, 'Werbung', 'Advertisement'],
+    ];
+    function embedName(src, de) {
+        let u;
+        if (!norm(src)) return null;                                   // ohne src (about:blank, srcdoc): keine Herkunft
+        try { u = new URL(src, location.href); } catch (e) { return null; }
+        if (!/^https?:$/.test(u.protocol)) return null;
+        const host = u.hostname.replace(/^www\./, '');
+        for (const [re, nameDe, nameEn] of EMBEDS) {
+            if (!re.test(host)) continue;
+            if (nameDe) return de ? nameDe : nameEn;
+            if (/\/maps/.test(u.pathname)) return de ? 'Google-Karte' : 'Google map';
+            if (/\/recaptcha/.test(u.pathname)) return 'reCAPTCHA';
+            break;
+        }
+        return de ? `Eingebetteter Inhalt von ${host}` : `Embedded content from ${host}`;
+    }
+    function fixFrames() {
+        const de = /^de\b/i.test(document.documentElement.getAttribute('lang') || '');
+        let fixed = 0;
+        document.querySelectorAll('iframe:not([data-a11y-misc])').forEach(f => {
+            if (isInPanel(f) || hasAccessibleName(f) || f.closest('[aria-hidden="true"]')) return;
+            let name = null;
+            try { name = norm(f.contentDocument && f.contentDocument.title); } catch (e) { /* fremde Herkunft */ }
+            if (!name) name = embedName(f.getAttribute('src') || '', de);
+            if (!name) return;
+            setName(f, name.substring(0, 80), 'iframe-Herkunft', 'data-a11y-misc');
+            fixed++;
+        });
+        if (fixed > 0) { updateStat('misc', fixed); log(`🪟 ${fixed} eingebettete Inhalte benannt`, '#e7f9c4'); }
+    }
+
     // ─── HEADING CHECK (K2: nur melden, nichts in title schreiben) ───────────
     function checkHeadings() {
         if (document.body.getAttribute('data-a11y-headings-done')) return;
@@ -780,6 +848,8 @@
         safe('ARIA', fixAriaLabels);
         safe('Formulare', fixForms);
         safe('Landmarks', fixLandmarks);
+        safe('Zoom', fixViewport);
+        safe('Eingebettete Inhalte', fixFrames);
         safe('Überschriften', checkHeadings);
         safe('Dekorative Bilder', markDecorativeImages);
     }

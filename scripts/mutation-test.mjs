@@ -30,6 +30,9 @@ const MUTANTS = [
   { id: 'ki-falsche-sprache', fehler: 'Prompt verlangt auf deutschen Seiten Englisch', find: "de:'German'", repl: "de:'English'" },
   { id: 'name-title-ignorieren', fehler: 'Ein vorhandener title-Name wird nicht erkannt und überschrieben', find: "if (norm(el.getAttribute('title'))) return true;", repl: '' },
   { id: 'submit-ueberschreiben', fehler: 'Submit-Buttons gelten als unbenannt', find: "if (t === 'submit' || t === 'reset') return true;", repl: '' },
+  { id: 'zoom-sperre-bleibt', fehler: 'user-scalable=no wird nicht entfernt', find: "if (k === 'user-scalable') return !(v === 'no' || v === '0');", repl: "if (k === 'user-scalable') return true;" },
+  { id: 'iframe-ueberschreibt-namen', fehler: 'iframes mit vorhandenem title werden umbenannt', find: 'if (isInPanel(f) || hasAccessibleName(f) ||', repl: 'if (isInPanel(f) ||' },
+  { id: 'iframe-raet-ohne-herkunft', fehler: 'iframes ohne Adresse bekommen einen geratenen Namen', find: 'if (!norm(src)) return null;', repl: '' },
   { id: 'panel-ohne-css-schutz', fehler: 'Seiten-CSS schlägt ins Panel durch', find: "{ all: revert; }", repl: '{ }' },
 ];
 

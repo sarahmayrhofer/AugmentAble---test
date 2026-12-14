@@ -240,6 +240,37 @@ export const CASES = [
   },
 
   // ─── K10 Panel ─────────────────────────────────────────────────────────────────────────
+  // ─── Erweiterungen v141.7 (risikoarm, ohne Raten) ─────────────────────────────────────────
+  {
+    id: 'x1-zoom-erlaubt', kritik: 'Zoom (v141.7)', titel: 'Seite verbietet das Vergrößern',
+    erwartung: 'user-scalable=no und maximum-scale=1 werden entfernt, der Rest des viewport-Inhalts bleibt; axe meldet meta-viewport nicht mehr.',
+    html: page('<p>Mobile Seite</p>', { head: '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">' }),
+    check: () => { const c = document.querySelector('meta[name="viewport"]').getAttribute('content'); const ok = !/user-scalable\s*=\s*(no|0)/i.test(c) && !/maximum-scale\s*=\s*[0-4](\.|,|$|\s)/i.test(c) && /width=device-width/.test(c) && /initial-scale=1/.test(c); return { pass: ok, detail: `content="${c}"` }; },
+  },
+  {
+    id: 'x1-zoom-unveraendert', kritik: 'Zoom (v141.7)', titel: 'Viewport ohne Sperre bleibt',
+    erwartung: 'Ein viewport, der Zoom erlaubt, wird nicht verändert.',
+    html: page('<p>Mobile Seite</p>', { head: '<meta name="viewport" content="width=device-width, initial-scale=1">' }),
+    check: () => { const m = document.querySelector('meta[name="viewport"]'); const c = m.getAttribute('content'); return { pass: c === 'width=device-width, initial-scale=1' && !m.hasAttribute('data-a11y-misc'), detail: `content="${c}"` }; },
+  },
+  {
+    id: 'x2-iframe-youtube', kritik: 'iframe-Namen (v141.7)', titel: 'Eingebettetes Video ohne Namen (deutsche Seite)',
+    erwartung: 'Ein iframe von YouTube ohne title erhält den Namen „YouTube-Video“ (Sprache der Seite).',
+    html: page('<iframe id="t" src="https://www.youtube-nocookie.com/embed/abc" width="320" height="180"></iframe>', { lang: 'de' }),
+    check: () => { const n = __name(document.getElementById('t')); return { pass: n === 'YouTube-Video', detail: `Name: „${n}“` }; },
+  },
+  {
+    id: 'x2-iframe-title-bleibt', kritik: 'iframe-Namen (v141.7)', titel: 'iframe mit eigenem title',
+    erwartung: 'Ein vorhandener title bleibt der Name; es wird kein aria-label gesetzt.',
+    html: page('<iframe id="t" title="Anfahrtsplan" src="https://www.google.com/maps/embed?pb=1" width="320" height="180"></iframe>', { lang: 'de' }),
+    check: () => { const f = document.getElementById('t'); const n = __name(f); return { pass: n === 'Anfahrtsplan' && !f.hasAttribute('aria-label'), detail: `Name: „${n}“, aria-label: ${JSON.stringify(f.getAttribute('aria-label'))}` }; },
+  },
+  {
+    id: 'x2-iframe-ohne-herkunft', kritik: 'iframe-Namen (v141.7)', titel: 'iframe ohne Adresse (srcdoc)',
+    erwartung: 'Ohne Adresse und ohne Dokumenttitel gibt es keine belegte Quelle: kein Name wird geraten.',
+    html: page('<iframe id="t" srcdoc="<p>Hallo</p>" width="200" height="60"></iframe>'),
+    check: () => { const f = document.getElementById('t'); return { pass: !f.hasAttribute('aria-label'), detail: `aria-label: ${JSON.stringify(f.getAttribute('aria-label'))}` }; },
+  },
   {
     id: 'k10-panel-barrierefrei', kritik: 'K10 Panel', titel: 'Das AugmentAble-Panel selbst',
     erwartung: 'Das Panel verursacht keine axe-Verstöße (Kontrast AA/AAA, scrollbare Bereiche, Landmark).',
