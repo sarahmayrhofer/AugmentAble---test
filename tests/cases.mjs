@@ -255,9 +255,9 @@ export const CASES = [
   },
   {
     id: 'x2-iframe-youtube', kritik: 'iframe-Namen (v141.7)', titel: 'Eingebettetes Video ohne Namen (deutsche Seite)',
-    erwartung: 'Ein iframe von YouTube ohne title erhält den Namen „YouTube-Video“ (Sprache der Seite).',
+    erwartung: 'Ein iframe von YouTube ohne title erhält einen belegten Namen: „YouTube-Video“ aus der Adresse (Sprache der Seite) oder, wenn der Browser den Zugriff erlaubt, den Titel des eingebetteten Dokuments.',
     html: page('<iframe id="t" src="https://www.youtube-nocookie.com/embed/abc" width="320" height="180"></iframe>', { lang: 'de' }),
-    check: () => { const n = __name(document.getElementById('t')); return { pass: n === 'YouTube-Video', detail: `Name: „${n}“` }; },
+    check: () => { const n = __name(document.getElementById('t')); return { pass: /^YouTube/.test(n), detail: `Name: „${n}“` }; },
   },
   {
     id: 'x2-iframe-title-bleibt', kritik: 'iframe-Namen (v141.7)', titel: 'iframe mit eigenem title',
