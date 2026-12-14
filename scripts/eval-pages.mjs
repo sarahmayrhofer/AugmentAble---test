@@ -183,7 +183,7 @@ const pages = await pool(todo, CONFIG.CONCURRENCY, async (file) => {
   const timeout = new Promise((res) => { timer = setTimeout(() => {
     if (ctl.context) ctl.context.close().catch(() => {});
     process.stdout.write('x');
-    res({ file, url: urlOf.get(file) || `https://fixture.test/${file}`, failed: `Harness: Zeitüberschreitung (> ${PAGE_TIMEOUT_MS / 1000} s je Seite)` });
+    res({ file, url: urlOf.get(file) || `https://fixture.test/${file}`, failed: `Zeitüberschreitung (> ${PAGE_TIMEOUT_MS / 1000} s je Seite)` });
   }, PAGE_TIMEOUT_MS); });
   const res = await Promise.race([evalPage(file, ctl), timeout]);
   clearTimeout(timer);
