@@ -271,6 +271,94 @@ export const CASES = [
     html: page('<iframe id="t" srcdoc="<p>Hallo</p>" width="200" height="60"></iframe>'),
     check: () => { const f = document.getElementById('t'); return { pass: !f.hasAttribute('aria-label'), detail: `aria-label: ${JSON.stringify(f.getAttribute('aria-label'))}` }; },
   },
+  // ─── v141.8: KI-Namen für Symbol-Schaltflächen ──────────────────────────────────────────
+  {
+    id: 'x3-symbol-ki-name', kritik: 'Symbol-Namen (v141.8)', titel: 'Such-Button nur mit Lupen-Symbol (deutsche Seite)',
+    erwartung: 'Mit KI-Zustimmung wird das Symbol als Bild an das Modell geschickt; der Button erhält den vorgeschlagenen Namen (hier Mock: „Search“), gekennzeichnet als KI-Vorschlag (aria-description). Die Anfrage verlangt Deutsch.',
+    ai: true,
+    html: page('<p>' + GERMAN + '</p><button id="t"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="10" cy="10" r="6" stroke="#000" fill="none" stroke-width="2"/><path d="M15 15l6 6" stroke="#000" stroke-width="2"/></svg></button>', { lang: 'de' }),
+    check: () => { const b = document.getElementById('t'); const n = __name(b); const p = (window.__augLog.gmXhr.find((x) => /accessible name/.test(x.prompt || '')) || {}).prompt || '';
+      const ok = n === 'Search' && b.getAttribute('data-a11y-src') === 'ki-symbol' && b.getAttribute('aria-description') === 'Name von KI vorgeschlagen' && /German/.test(p) && /button/.test(p);
+      return { pass: ok, detail: `Name: „${n}“, Quelle: ${b.getAttribute('data-a11y-src')}, Beschreibung: ${JSON.stringify(b.getAttribute('aria-description'))}, Prompt: ${p.slice(0, 90)}…` }; },
+  },
+  {
+    id: 'x3-symbol-schriftzeichen', kritik: 'Symbol-Namen (v141.8)', titel: 'Link mit Symbolschrift (Icon-Font)',
+    erwartung: 'Ein Symbol aus einer Icon-Schrift (Zeichen im Private-Use-Bereich über ::before) wird gezeichnet und benannt.',
+    ai: true,
+    html: page('<style>.ic::before{content:"\\e900";font-size:20px}</style><a id="t" href="/warenkorb"><i class="ic"></i></a>'),
+    check: () => { const a = document.getElementById('t'); const n = __name(a); const p = (window.__augLog.gmXhr.find((x) => /accessible name/.test(x.prompt || '')) || {}).prompt || '';
+      return { pass: n === 'Search' && /link/.test(p) && /\/warenkorb/.test(p), detail: `Name: „${n}“, Prompt: ${p.slice(0, 110)}…` }; },
+  },
+  {
+    id: 'x3-symbol-ohne-zustimmung', kritik: 'Symbol-Namen (v141.8, Datenschutz)', titel: 'Symbol-Button, Key gespeichert, KI aus',
+    erwartung: 'Ohne eingeschaltete KI wird kein Symbol gesendet und kein Name gesetzt.',
+    html: page('<button id="t"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="10" cy="10" r="6" stroke="#000" fill="none" stroke-width="2"/></svg></button>'),
+    store: { hf_api_key: 'hf_GESPEICHERT', ai_enabled: false },
+    check: async () => { await new Promise((r) => setTimeout(r, 7000)); const L = window.__augLog; const b = document.getElementById('t');
+      return { pass: L.gmXhr.length === 0 && !b.hasAttribute('aria-label'), detail: `Anfragen: ${L.gmXhr.length}, aria-label: ${JSON.stringify(b.getAttribute('aria-label'))}` }; },
+  },
+  {
+    id: 'x3-symbol-unbekannt', kritik: 'Symbol-Namen (v141.8)', titel: 'Modell erkennt das Symbol nicht',
+    erwartung: 'Antwortet das Modell „UNKNOWN“, bleibt der Link ohne Namen und wird weiter im Panel gemeldet; es wird nicht geraten.',
+    ai: true,
+    html: page('<a id="t" href="/mockunknown"><svg viewBox="0 0 24 24" width="24" height="24"><rect x="4" y="4" width="16" height="16" fill="#333"/></svg></a>'),
+    check: () => { const a = document.getElementById('t'); return { pass: !a.hasAttribute('aria-label') && a.getAttribute('data-a11y-label') === 'link-ohne-namen' && a.getAttribute('data-ai-icon') === 'unbekannt', detail: `aria-label: ${JSON.stringify(a.getAttribute('aria-label'))}, Status: ${a.getAttribute('data-ai-icon')}` }; },
+  },
+  {
+    id: 'x3-symbol-lange-antwort', kritik: 'Symbol-Namen (v141.8)', titel: 'Modell erklärt statt zu benennen',
+    erwartung: 'Eine Erklärung („This icon shows …“) ist kein Name: Es wird nichts gesetzt.',
+    ai: true,
+    html: page('<a id="t" href="/mocklong"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="8" fill="#333"/></svg></a>'),
+    check: () => { const a = document.getElementById('t'); return { pass: !a.hasAttribute('aria-label'), detail: `aria-label: ${JSON.stringify(a.getAttribute('aria-label'))}, Status: ${a.getAttribute('data-ai-icon')}` }; },
+  },
+  {
+    id: 'x3-symbol-name-bleibt', kritik: 'Symbol-Namen (v141.8)', titel: 'Symbol-Button mit vorhandenem Namen',
+    erwartung: 'Hat der Button schon einen Namen, wird nichts an die KI gesendet und nichts geändert.',
+    ai: true,
+    html: page('<button id="t" aria-label="Suchen"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="10" cy="10" r="6" stroke="#000" fill="none" stroke-width="2"/></svg></button>'),
+    check: () => { const b = document.getElementById('t'); const n = __name(b); return { pass: n === 'Suchen' && window.__augLog.gmXhr.length === 0 && !b.hasAttribute('aria-description'), detail: `Name: „${n}“, KI-Anfragen: ${window.__augLog.gmXhr.length}` }; },
+  },
+  // ─── v141.8: Seitenübersicht im Panel ──────────────────────────────────────────────────
+  {
+    id: 'x4-uebersicht', kritik: 'Seitenübersicht (v141.8)', titel: 'Bereiche und Überschriften anspringen',
+    erwartung: 'Die Seitenübersicht listet Bereiche (Hauptinhalt, benannte Navigation) und Überschriften. Die Auswahl einer Überschrift setzt den Fokus dorthin; die Seite bekommt dabei nur vorübergehend tabindex="-1".',
+    html: page('<nav aria-label="Hauptmenü"><a href="/a">A</a></nav><h2 id="t">Angebote</h2><p>Text</p>'),
+    check: () => {
+      const btn = document.getElementById('a11y-map-btn'); if (!btn) return { pass: false, detail: 'kein Übersichts-Button' };
+      btn.click();
+      const box = document.getElementById('a11y-map');
+      const items = [...box.querySelectorAll('button')].map((b) => b.textContent);
+      const h2 = [...box.querySelectorAll('button')].find((b) => b.textContent === 'H2 · Angebote');
+      if (h2) h2.click();
+      const t = document.getElementById('t');
+      const focused = document.activeElement === t;
+      const tmp = t.getAttribute('tabindex') === '-1';
+      document.getElementById('a11y-map-btn').focus();
+      const cleaned = !t.hasAttribute('tabindex');
+      const ok = btn.getAttribute('aria-expanded') === 'true' && !box.hidden && items.includes('Hauptinhalt') && items.includes('Navigation: Hauptmenü') && focused && tmp && cleaned;
+      return { pass: ok, detail: `Einträge: ${items.join(' | ')}; Fokus auf H2: ${focused}, tabindex danach entfernt: ${cleaned}` };
+    },
+  },
+  {
+    id: 'x4-uebersicht-optisch', kritik: 'Seitenübersicht (v141.8)', titel: 'Überschrift nur optisch (großer fetter Text)',
+    erwartung: 'Großer, fetter Text ohne Überschrift-Auszeichnung erscheint in der Übersicht als „optisch hervorgehoben“; die Seite selbst bleibt unverändert (kein role="heading").',
+    html: page('<div id="t" style="font-size:24px;font-weight:bold">Unsere Öffnungszeiten</div><p>Montag bis Freitag</p>'),
+    check: () => {
+      document.getElementById('a11y-map-btn').click();
+      const grp = [...document.querySelectorAll('#a11y-map [role="group"]')].find((g) => /Optisch/.test(g.textContent));
+      const hit = grp && [...grp.querySelectorAll('button')].some((b) => b.textContent === 'Unsere Öffnungszeiten');
+      const t = document.getElementById('t');
+      return { pass: !!hit && !t.hasAttribute('role') && !t.hasAttribute('aria-level'), detail: grp ? grp.textContent.slice(0, 120) : 'Gruppe fehlt' };
+    },
+  },
+  {
+    id: 'x4-uebersicht-barrierefrei', kritik: 'Seitenübersicht (v141.8)', titel: 'Panel mit geöffneter Seitenübersicht',
+    erwartung: 'Auch mit geöffneter Übersicht hat das Panel keine axe-Verstöße (Kontrast, Listen, Gruppen, Namen).',
+    html: page('<nav aria-label="Hauptmenü"><a href="/a">A</a></nav><h2>Angebote</h2><div style="font-size:26px;font-weight:bold">Optisch groß</div>', { head: '<style>div{background-color:#fdfdff} span,b{color:#767676} button{background:#fff;color:#999} ul{padding-left:40px}</style>' }),
+    prepare: () => { const b = document.getElementById('a11y-map-btn'); if (b) b.click(); },
+    axePanel: true,
+    check: () => ({ pass: !!document.getElementById('a11y-map') && !document.getElementById('a11y-map').hidden && window.__panelViolations.length === 0, detail: window.__panelViolations.length ? window.__panelViolations.join(', ') : 'keine Verstöße' }),
+  },
   {
     id: 'k10-panel-barrierefrei', kritik: 'K10 Panel', titel: 'Das AugmentAble-Panel selbst',
     erwartung: 'Das Panel verursacht keine axe-Verstöße (Kontrast AA/AAA, scrollbare Bereiche, Landmark).',

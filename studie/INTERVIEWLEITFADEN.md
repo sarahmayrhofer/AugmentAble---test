@@ -44,6 +44,8 @@ Halbstrukturiertes Interview mit blinden und sehbehinderten Screenreader-Nutzeri
 **L2. Was macht Ihnen auf Webseiten am meisten Schwierigkeiten?**
 - Eine Situation, in der Sie zuletzt nicht weitergekommen sind?
 - Was tun Sie dann?
+- Was kostet Sie auf fremden Seiten am meisten Zeit oder Nerven?
+- Wie verschaffen Sie sich auf einer neuen Seite einen Überblick (Überschriften, Bereiche, Suche, von oben lesen)?
 
 **L3. Wie gehen Sie heute mit Bildern ohne Beschreibung um?**
 - Andere Hilfen (Be My AI, Seeing AI, Chrome-Bildbeschreibungen, Picture Smart)? Was ist daran gut, was nicht?
@@ -58,6 +60,8 @@ Halbstrukturiertes Interview mit blinden und sehbehinderten Screenreader-Nutzeri
 
 **L6. Wie haben Sie das AugmentAble-Panel unten rechts erlebt?**
 - Gefunden, und wie? Meldungen hilfreich oder störend (Ansagen, Fokus)? Verschoben oder ignoriert, warum?
+- Haben Sie die Seitenübersicht im Panel benutzt? Auf welcher Seite? Hat das Anspringen von Bereichen und Überschriften geholfen?
+- Waren die „optisch hervorgehobenen“ Texte nützlich, oder eher Rauschen?
 
 **L7. Erzählen Sie mir von den Bildbeschreibungen, die AugmentAble ergänzt hat.**
 - Eine bestimmte Beschreibung? Was wurde vorgelesen?
@@ -67,6 +71,7 @@ Halbstrukturiertes Interview mit blinden und sehbehinderten Screenreader-Nutzeri
 **L8. Wie war es mit Knöpfen, Links und Formularfeldern ohne Namen?**
 - Eine Seite, die besser bedienbar war? Was genau war anders?
 - Ein Name, der nicht gepasst hat?
+- Knöpfe, die nur ein Symbol zeigen (Lupe, Warenkorb, Menü): Wie war es, wenn AugmentAble ihnen einen Namen von der KI gegeben hat? Stimmte er?
 
 **L9. Nur bei Restsehen oder Vergrößerung: Wie haben Sie die Farb- und Kontraständerungen erlebt?**
 - Besser lesbar? Etwas fremd oder unübersichtlich? Fokusrahmen gut sichtbar?
@@ -82,6 +87,7 @@ Halbstrukturiertes Interview mit blinden und sehbehinderten Screenreader-Nutzeri
 
 **L12. Sollte man hören, dass eine Beschreibung oder ein Name von AugmentAble stammt?**
 - Wie, ohne zu stören („KI:“, ein Ton, nur im Panel)?
+- Bei Symbol-Knöpfen sagt der Screenreader nach dem Namen „Name von KI vorgeschlagen“. Hilfreich, störend, oder gar nicht bemerkt?
 
 **L13. AugmentAble verändert Seiten, die andere gebaut haben. Wie stehen Sie dazu?**
 - Erfahrungen mit Overlays oder automatischen „Reparatur“-Werkzeugen?
@@ -91,6 +97,7 @@ Halbstrukturiertes Interview mit blinden und sehbehinderten Screenreader-Nutzeri
 
 **L14.** Würden Sie AugmentAble weiter verwenden? Warum, oder warum nicht?
 **L15.** Wenn Sie eine Sache ändern könnten, welche? Was fehlt?
+- Zum Abschluss bitte ordnen, was Ihnen am meisten helfen würde: Bildbeschreibungen, Namen für Symbol-Knöpfe, Seitenübersicht, Kontrast und Zoom, kurze Zusammenfassung der Seite, Hilfe bei Pop-ups und Cookie-Bannern.
 **L16.** Gibt es etwas, das wir noch nicht angesprochen haben?
 
 **Kurzfragebogen (vorlesen):** Sehen (blind / blind mit Lichtwahrnehmung / stark sehbehindert / sehbehindert), Screenreader und Version, weitere Hilfsmittel, Jahre mit Screenreader, Häufigkeit der Internetnutzung.

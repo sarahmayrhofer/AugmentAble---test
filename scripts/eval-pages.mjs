@@ -49,7 +49,7 @@ const ANALYZE = () => {
 
   // Herkunft eines vom Skript gesetzten aria-label (Logik aus fixAriaLabels/fixForms nachgebildet)
   // v141 schreibt die Quelle selbst in data-a11y-src
-  const SRC141 = { 'svg-title': 'SVG-title', klasse: 'aus CSS-Klasse geraten', placeholder: 'placeholder', nachbartext: 'Nachbartext', dekorativ: 'dekorativ (alt="")' };
+  const SRC141 = { 'svg-title': 'SVG-title', klasse: 'aus CSS-Klasse geraten', placeholder: 'placeholder', nachbartext: 'Nachbartext', dekorativ: 'dekorativ (alt="")', 'ki-symbol': 'KI (Symbol)' };
   function labelSource(el) {
     const al = el.getAttribute('aria-label');
     if (el.hasAttribute('data-a11y-src')) return SRC141[el.getAttribute('data-a11y-src')] || el.getAttribute('data-a11y-src');
@@ -81,6 +81,7 @@ const ANALYZE = () => {
     'SVG-title': 'belegt', 'Bild-alt': 'belegt', 'title-Attribut': 'belegt', placeholder: 'belegt',
     'name-Attribut': 'ungeprüft', 'aus CSS-Klasse geraten': 'ungeprüft', Nachbartext: 'ungeprüft', 'dekorativ (alt="")': 'belegt',
     Literal: 'Schein', URL: 'Schein', 'nur Feldtyp': 'Schein', 'leeres Bild-alt': 'Schein', 'Warntext (title)': 'Schein', sonstiges: 'ungeprüft',
+    'KI (Symbol)': 'ungeprüft', // KI-Vorschlag: nicht inhaltlich belegt, zählt nicht im strengen Recall
   };
 
   // Namensquelle eines Knotens, der nachher nicht mehr als Verstoß gilt
@@ -144,6 +145,7 @@ const ANALYZE = () => {
       navBeschriftet: [...document.querySelectorAll('nav[data-a11y-misc]')].length,
       videoGemutet: [...document.querySelectorAll('video[data-a11y-misc]')].length,
       kontrastMarkiert: [...document.querySelectorAll('[data-a11y-contrast]')].filter((e) => !e.closest('#a11y-panel')).length,
+      kiSymbole: [...document.querySelectorAll('[data-ai-icon]')].reduce((o, e) => (o[e.getAttribute('data-ai-icon')] = (o[e.getAttribute('data-ai-icon')] || 0) + 1, o), {}),
       kiBilder: [...document.querySelectorAll('img[data-ai-done]')].reduce((o, i) => (o[i.getAttribute('data-ai-done') || 'retry'] = (o[i.getAttribute('data-ai-done') || 'retry'] || 0) + 1, o), {}),
       kiKandidaten: [...document.querySelectorAll('img')].filter((i) => i.width > 100 && i.height > 50 && (!i.alt || i.alt.trim() === '' || i.alt === i.src || i.alt === 'image') && i.src && i.naturalWidth > 50).length,
       bilderOhneAltGesamt: [...document.querySelectorAll('img:not([alt])')].length,

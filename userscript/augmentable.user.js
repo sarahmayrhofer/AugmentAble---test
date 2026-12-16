@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.7
-// @description  AI Image Description (opt-in), Contrast, ARIA, Forms, Landmarks, Heading Check & Focus Enforcer
+// @version      141.8
+// @description  AI Image and Icon Description (opt-in), Contrast, ARIA, Forms, Landmarks, Page Overview, Heading Check & Focus Enforcer
 // @author       AugmentAble
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
@@ -46,6 +46,10 @@
  *      v141.5: Kontrast – Hintergrund wie gezeichnet (auch aus Geschwister-Elementen, z. B. Cookie-Dialoge), nicht nur aus der Elternkette.
  *      v141.6: Panel gegen Seiten-CSS abgeschirmt (Kontrast im Panel auch auf Seiten mit globalen span/div-Regeln).
  *      v141.7: Zoom wieder erlaubt (user-scalable=no, maximum-scale < 5 entfernt); iframes ohne Namen erhalten einen Namen aus ihrer Herkunft.
+ *      v141.8: KI-Namen für Symbol-Schaltflächen (nur mit KI-Zustimmung, nur ohne belegte Quelle, als KI-Vorschlag
+ *              per aria-description gekennzeichnet; unerkannt oder zu lang → nichts gesetzt).
+ *              Seitenübersicht im Panel: Bereiche, Überschriften und optisch hervorgehobene Texte; Auswahl setzt
+ *              den Fokus dorthin, ohne die Struktur der Seite zu verändern.
  */
 
 (function() {
@@ -118,7 +122,7 @@
         const s = document.createElement('style');
         s.id = 'a11y-hl-style';
         s.textContent = `
-            [data-ai-done="done"], [data-a11y-aria="1"], [data-a11y-form="1"], [data-a11y-contrast="1"],
+            [data-ai-done="done"], [data-ai-icon="done"], [data-a11y-aria="1"], [data-a11y-form="1"], [data-a11y-contrast="1"],
             [data-a11y-heading], [data-a11y-label] {
                 outline: 6px solid #0b3d2e !important; outline-offset: 4px !important;
                 box-shadow: 0 0 0 9px rgba(198,243,107,0.75), 0 0 16px 4px rgba(11,61,46,0.45) !important;
@@ -144,7 +148,7 @@
     function toggleAI() {
         if (!AI_ENABLED) {
             if (!HF_KEY) {
-                HF_KEY = prompt('♿ AugmentAble: HuggingFace API Key eingeben (wird lokal gespeichert).\nHinweis: Bilder dieser Seite werden zur Beschreibung an HuggingFace übertragen.', '') || '';
+                HF_KEY = prompt('♿ AugmentAble: HuggingFace API Key eingeben (wird lokal gespeichert).\nHinweis: Bilder und Symbole dieser Seite werden zur Beschreibung an HuggingFace übertragen.', '') || '';
                 if (!HF_KEY) return;
                 GM_setValue('hf_api_key', HF_KEY);
             }
@@ -199,6 +203,11 @@
                     width:100%;padding:6px 0;border-radius:8px;border:none;cursor:pointer;
                     background:#14201b;color:#fff;font-weight:bold;font-size:11px;box-shadow:inset 0 0 0 1px #c6f36b;
                 ">${AI_ENABLED ? '🤖 KI-Bildbeschreibung: an' : '🤖 KI-Bildbeschreibung: aus'}</button>
+                <button id="a11y-map-btn" aria-expanded="false" aria-controls="a11y-map" style="
+                    width:100%;padding:6px 0;border-radius:8px;border:none;cursor:pointer;margin-top:4px;
+                    background:#14201b;color:#fff;font-weight:bold;font-size:11px;box-shadow:inset 0 0 0 1px #c6f36b;
+                ">🧭 Seitenübersicht</button>
+                <div id="a11y-map" hidden style="margin-top:8px;max-height:240px;max-width:300px;overflow-y:auto;font-size:11px;"></div>
                 <div id="a11y-issues" role="log" aria-label="Gefundene Probleme" tabindex="0" style="margin-top:8px;max-height:90px;overflow-y:auto;
                     font-size:10px;color:#fecaca;display:none;"></div>
             </div>
@@ -215,6 +224,7 @@
         document.body.appendChild(panel);
         document.getElementById('a11y-toggle-btn').addEventListener('click', toggleHighlight);
         document.getElementById('a11y-ai-btn').addEventListener('click', toggleAI);
+        document.getElementById('a11y-map-btn').addEventListener('click', toggleMap);
         document.getElementById('a11y-collapse').addEventListener('click', function() {
             const body      = document.getElementById('a11y-body');
             const collapsed = body.style.display === 'none';
@@ -224,6 +234,135 @@
             if (GM_getValue('panel_pos', null)) placePanel(panel, panel.offsetLeft, panel.offsetTop);
         });
         makeMovable(panel);
+    }
+
+    // ─── SEITENÜBERSICHT (v141.8) ────────────────────────────────────────────
+    // Liste der Bereiche, Überschriften und optisch hervorgehobenen Texte. Die Seite wird nicht umgebaut:
+    // Die Auswahl setzt nur den Fokus (nicht fokussierbare Ziele bekommen dafür kurz tabindex="-1").
+    const LANDMARKS = [
+        ['main, [role="main"]', 'Hauptinhalt'],
+        ['nav, [role="navigation"]', 'Navigation'],
+        ['search, [role="search"]', 'Suche'],
+        ['header, [role="banner"]', 'Kopfbereich'],
+        ['footer, [role="contentinfo"]', 'Fußbereich'],
+        ['aside, [role="complementary"]', 'Ergänzender Bereich'],
+        ['form, [role="form"]', 'Formular'],
+        ['section, [role="region"]', 'Abschnitt'],
+    ];
+    function ownName(el) {
+        return norm(el.getAttribute('aria-label')) || (el.hasAttribute('aria-labelledby') ? idrefText(el, 'aria-labelledby') : '');
+    }
+    function isShown(el) {
+        if (el.closest('[aria-hidden="true"], [hidden]')) return false;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return false;
+        const s = window.getComputedStyle(el);
+        return s.visibility !== 'hidden' && s.display !== 'none';
+    }
+    function mapEntries() {
+        const seen = new Set();
+        const areas = [];
+        LANDMARKS.forEach(([sel, label]) => {
+            document.querySelectorAll(sel).forEach(el => {
+                if (seen.has(el) || isInPanel(el) || !isShown(el)) return;
+                const name = ownName(el);
+                // header/footer zählen nur außerhalb von Artikeln usw. als Bereich; form/section nur mit Namen
+                if (/^(HEADER|FOOTER)$/.test(el.tagName) && !el.getAttribute('role') && el.parentElement && el.parentElement.closest('article, aside, main, nav, section')) return;
+                if (/^(FORM|SECTION)$/.test(el.tagName) && !el.getAttribute('role') && !name) return;
+                if (/^(form|region)$/.test(el.getAttribute('role') || '') && !name) return;
+                seen.add(el);
+                areas.push({ el, text: name ? label + ': ' + name : label });
+            });
+        });
+        const heads = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]'))
+            .filter(h => !isInPanel(h) && isShown(h) && textOf(h))
+            .map(h => ({ el: h, text: 'H' + (/^H\d$/.test(h.tagName) ? h.tagName[1] : (h.getAttribute('aria-level') || '2')) + ' · ' + textOf(h).substring(0, 80) }));
+        // Optisch hervorgehoben, aber nicht als Überschrift ausgezeichnet: kurzer, großer oder fetter Text
+        const base = parseFloat(window.getComputedStyle(document.body).fontSize) || 16;
+        const headTexts = new Set(heads.map(h => textOf(h.el)));
+        const visual = [];
+        const cand = document.querySelectorAll('p, div, span, strong, b, td, dt, li');
+        for (let i = 0; i < cand.length && visual.length < 25 && i < 4000; i++) {
+            const el = cand[i];
+            if (!hasOwnText(el) || isInPanel(el)) continue;
+            const t = textOf(el);
+            if (t.length < 3 || t.length > 80 || headTexts.has(t)) continue;
+            if (el.closest('h1,h2,h3,h4,h5,h6,[role="heading"],a,button,label,nav,[role="navigation"],[role="button"],[role="link"]')) continue;
+            if (el.querySelector('h1,h2,h3,h4,h5,h6,p,div,li')) continue;
+            const s = window.getComputedStyle(el);
+            const size = parseFloat(s.fontSize), weight = parseInt(s.fontWeight, 10) || 400;
+            if (!(size >= base * 1.5 || (size >= base * 1.2 && weight >= 600))) continue;
+            if (!isShown(el)) continue;
+            headTexts.add(t);
+            visual.push({ el, text: t });
+        }
+        return { areas, heads, visual };
+    }
+    function jumpTo(t) {
+        if (!t || !t.isConnected) { buildMap(); return; }
+        if (!t.matches('a[href], button, input, select, textarea, [tabindex]')) {
+            t.setAttribute('tabindex', '-1');
+            t.setAttribute('data-a11y-tmp-focus', '1');
+            t.addEventListener('blur', () => {
+                if (t.getAttribute('data-a11y-tmp-focus')) { t.removeAttribute('tabindex'); t.removeAttribute('data-a11y-tmp-focus'); }
+            }, { once: true });
+        }
+        t.scrollIntoView({ block: 'center' });
+        t.focus({ preventScroll: true });
+    }
+    function buildMap() {
+        const box = document.getElementById('a11y-map');
+        if (!box) return;
+        box.textContent = '';
+        const { areas, heads, visual } = mapEntries();
+        const groups = [
+            ['Bereiche', areas, 'Keine Bereiche ausgezeichnet.'],
+            ['Überschriften', heads, 'Keine Überschriften ausgezeichnet.'],
+            ['Optisch hervorgehoben, ohne Überschrift-Auszeichnung', visual, null],
+        ];
+        groups.forEach(([title, items, empty], gi) => {
+            if (!items.length && !empty) return;
+            const grp = document.createElement('div');
+            grp.setAttribute('role', 'group');
+            grp.setAttribute('aria-labelledby', 'a11y-map-g' + gi);
+            grp.style.cssText = 'margin-bottom:6px;';
+            const cap = document.createElement('div');
+            cap.id = 'a11y-map-g' + gi;
+            cap.style.cssText = 'color:#c6f36b;font-weight:bold;margin:4px 0 2px;';
+            cap.textContent = title + ' (' + items.length + ')';
+            grp.appendChild(cap);
+            if (!items.length) {
+                const p = document.createElement('div');
+                p.style.cssText = 'color:#e2e8f0;';
+                p.textContent = empty;
+                grp.appendChild(p);
+            } else {
+                const ul = document.createElement('ul');
+                ul.style.cssText = 'list-style:none;margin:0;padding:0;';
+                items.forEach(it => {
+                    const li = document.createElement('li');
+                    li.style.cssText = 'margin:0;padding:0;';
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #1f5443;color:#ffffff;font:inherit;padding:3px 2px;cursor:pointer;';
+                    b.textContent = it.text;
+                    b.addEventListener('click', () => jumpTo(it.el));
+                    li.appendChild(b);
+                    ul.appendChild(li);
+                });
+                grp.appendChild(ul);
+            }
+            box.appendChild(grp);
+        });
+    }
+    function toggleMap() {
+        const btn = document.getElementById('a11y-map-btn');
+        const box = document.getElementById('a11y-map');
+        if (!btn || !box) return;
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        if (open) buildMap();
+        box.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
     }
 
     // ─── Panel verschieben (Maus/Touch am Kopf, Tastatur am Griff ⠿); Position bleibt gespeichert ─
@@ -726,12 +865,11 @@
         return norm(t).replace(/^["'„“]+|["'“”]+$/g, '').slice(0, 200);
     }
 
-    function sendToHF(imageUrl, img) {
+    // Ein Modellaufruf mit Ersatzkette. h.ok(text, model) bei Erfolg, h.retry() beim Wechsel auf das
+    // nächste Modell, h.fail() bei endgültigem Fehler. Bilder und Symbole nutzen denselben Weg.
+    function callModel(imageUrl, promptText, maxTokens, h) {
         if (!HF_KEY || !AI_ENABLED) return;
         const model = MODELS[modelIndex];
-        const langCode = (document.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase();
-        const langName = LANG_NAMES[langCode] || 'English';
-        const context  = imageContext(img);
         GM_xmlhttpRequest({
             method: 'POST',
             url: API_URL,
@@ -740,38 +878,50 @@
                 model: model,
                 messages: [{ role:'user', content:[
                     { type:'image_url', image_url:{ url: imageUrl } },
-                    { type:'text', text:`Write alt text for this image for a screen reader user, in ${langName}. One concise sentence, at most 125 characters. Describe what matters for the image's purpose on the page. Do not start with "Image of" or "Picture of". Context on the page: "${context}"` }
+                    { type:'text', text: promptText }
                 ]}],
-                max_tokens: 120
+                max_tokens: maxTokens
             }),
             onload: (res) => {
                 try {
                     const data = JSON.parse(res.responseText);
                     if (res.status === 200) {
-                        const desc = cleanAlt(data.choices[0].message.content);
-                        img.setAttribute('alt', desc);
-                        img.setAttribute('data-ai-done','done');
-                        img.setAttribute('data-ai-model', model);
-                        showOverlay(img, '🤖 ' + desc);
-                        updateStat('altText', 1);
-                        log('🖼 ' + desc.substring(0,55) + '…', '#bae6fd');
+                        h.ok(data.choices[0].message.content, model);
                     } else if (res.status === 401 || res.status === 402 || res.status === 403) {
                         // Konto-Problem: weitere Modelle helfen nicht, nichts mehr senden
                         aiBlocked = true;
-                        img.setAttribute('data-ai-done','failed');
+                        h.fail();
                         logIssue(res.status === 402 ? '🤖 HuggingFace: kein Guthaben mehr – KI pausiert' : '🤖 HuggingFace-Key ungültig oder ohne Berechtigung – KI pausiert');
                     } else if ([400, 404, 422, 429, 500, 502, 503].includes(res.status) && modelIndex < MODELS.length - 1) {
                         // Modell nicht (mehr) verfügbar oder überlastet → nächstes Modell der Kette
                         modelIndex++;
-                        img.setAttribute('data-ai-done','');
-                        setTimeout(() => processImage(img), 1500);
+                        h.retry();
                     } else {
-                        img.setAttribute('data-ai-done','failed');
+                        h.fail();
                         console.warn('HF error:', data.error || res.responseText);
                     }
-                } catch(e) { img.setAttribute('data-ai-done','failed'); }
+                } catch(e) { h.fail(); }
             },
-            onerror: () => img.setAttribute('data-ai-done','failed')
+            onerror: () => h.fail()
+        });
+    }
+
+    function sendToHF(imageUrl, img) {
+        const langCode = (document.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase();
+        const langName = LANG_NAMES[langCode] || 'English';
+        const context  = imageContext(img);
+        callModel(imageUrl, `Write alt text for this image for a screen reader user, in ${langName}. One concise sentence, at most 125 characters. Describe what matters for the image's purpose on the page. Do not start with "Image of" or "Picture of". Context on the page: "${context}"`, 120, {
+            ok: (text, model) => {
+                const desc = cleanAlt(text);
+                img.setAttribute('alt', desc);
+                img.setAttribute('data-ai-done','done');
+                img.setAttribute('data-ai-model', model);
+                showOverlay(img, '🤖 ' + desc);
+                updateStat('altText', 1);
+                log('🖼 ' + desc.substring(0,55) + '…', '#bae6fd');
+            },
+            retry: () => { img.setAttribute('data-ai-done',''); setTimeout(() => processImage(img), 1500); },
+            fail:  () => img.setAttribute('data-ai-done','failed')
         });
     }
 
@@ -819,8 +969,164 @@
         });
     }
 
+    // ─── KI-NAMEN FÜR SYMBOL-SCHALTFLÄCHEN (v141.8) ──────────────────────────
+    // Nur mit KI-Zustimmung und nur für Buttons/Links, für die fixAriaLabels keine belegte Quelle fand
+    // (data-a11y-label). Das Symbol wird lokal auf ein kleines Bild (128 px) gezeichnet und mit der Frage
+    // nach der Funktion gesendet. Erkennt das Modell es nicht oder antwortet es zu lang, wird nichts gesetzt.
+    // Der Name ist als KI-Vorschlag gekennzeichnet (aria-description) und als Quelle "ki-symbol" vermerkt.
+    const ICON_PX = 128;
+    const PUA = /[\uE000-\uF8FF]/;
+    function iconSource(el) {
+        const img = el.querySelector('img');
+        if (img && (img.currentSrc || img.src)) return { kind: 'img', node: img };
+        const svg = el.querySelector('svg');
+        if (svg) return { kind: 'svg', node: svg };
+        const nodes = [el].concat(Array.prototype.slice.call(el.querySelectorAll('i, span'), 0, 5));
+        for (const n of nodes) {
+            for (const pseudo of ['::before', '::after']) {
+                const ps = window.getComputedStyle(n, pseudo);
+                const c = (ps.content || '').replace(/^["']|["']$/g, '');
+                if (c && c.length <= 2 && PUA.test(c)) return { kind: 'font', char: c, font: `${ps.fontStyle} ${ps.fontWeight} ${Math.round(ICON_PX * 0.7)}px ${ps.fontFamily}`, color: ps.color };
+            }
+        }
+        const st = window.getComputedStyle(el);
+        const m = (st.backgroundImage || '').match(/^url\(["']?(.+?)["']?\)$/);
+        // Sprites (verschobener Ausschnitt) nicht senden: das ganze Sprite-Bild wäre irreführend
+        if (m && !/-\d/.test(st.backgroundPosition)) return { kind: 'bg', url: m[1] };
+        return null;
+    }
+    function iconBackground(el, color) {
+        const bg = effectiveBackground(el);
+        if (bg) return bg;
+        const c = parseRGBA(color) || [0, 0, 0];
+        return luminance(c[0], c[1], c[2]) > 0.4 ? [32, 32, 32] : [255, 255, 255];
+    }
+    // Zeichnet das Symbol auf eine Leinwand; done(dataUrl) oder done(null), wenn nichts Sichtbares entsteht
+    function renderIcon(el, src, done) {
+        const color = window.getComputedStyle(el).color;
+        const bg = iconBackground(el, src.color || color);
+        const c = document.createElement('canvas');
+        c.width = c.height = ICON_PX;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = `rgb(${bg[0]},${bg[1]},${bg[2]})`;
+        ctx.fillRect(0, 0, ICON_PX, ICON_PX);
+        const finish = () => {
+            try {
+                const px = ctx.getImageData(0, 0, ICON_PX, ICON_PX).data;
+                let ink = 0;
+                for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - bg[0]) + Math.abs(px[i+1] - bg[1]) + Math.abs(px[i+2] - bg[2]) > 60) ink++;
+                done(ink >= 20 ? c.toDataURL('image/png') : null);
+            } catch (e) { done(null); }
+        };
+        const drawUrl = (url, cross) => {
+            const im = new Image();
+            if (cross) im.crossOrigin = 'anonymous';
+            im.onload = () => {
+                const w = im.naturalWidth || ICON_PX, h = im.naturalHeight || ICON_PX;
+                const k = Math.min((ICON_PX - 16) / w, (ICON_PX - 16) / h);
+                try { ctx.drawImage(im, (ICON_PX - w * k) / 2, (ICON_PX - h * k) / 2, w * k, h * k); } catch (e) { done(null); return; }
+                finish();
+            };
+            // Fremde Herkunft ohne CORS: wie bei Fotos die öffentliche Adresse senden
+            im.onerror = () => done(cross && /^https:\/\//.test(url) ? url : null);
+            im.src = url;
+        };
+        if (src.kind === 'font') {
+            ctx.fillStyle = src.color;
+            ctx.font = src.font;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(src.char, ICON_PX / 2, ICON_PX / 2);
+            finish();
+        } else if (src.kind === 'svg') {
+            const orig = src.node;
+            const clone = orig.cloneNode(true);
+            // Farben aus CSS übernehmen (currentColor, fill/stroke aus Stylesheets gehen beim Serialisieren verloren)
+            const o = [orig].concat(Array.prototype.slice.call(orig.querySelectorAll('*'), 0, 300));
+            const k = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*'), 0, 300));
+            o.forEach((n, i) => {
+                if (!k[i]) return;
+                const cs = window.getComputedStyle(n);
+                k[i].style.fill = cs.fill; k[i].style.stroke = cs.stroke; k[i].style.strokeWidth = cs.strokeWidth; k[i].style.color = cs.color;
+            });
+            // <use href="#id"> auf Symbole derselben Seite mitnehmen (getElementById statt Selektor, K8)
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            clone.querySelectorAll('use').forEach(u => {
+                const ref = (u.getAttribute('href') || u.getAttribute('xlink:href') || '');
+                if (ref.charAt(0) !== '#') return;
+                const t = document.getElementById(ref.slice(1));
+                if (t && !t.contains(u)) defs.appendChild(t.cloneNode(true));
+            });
+            if (defs.childNodes.length) clone.insertBefore(defs, clone.firstChild);
+            const r = orig.getBoundingClientRect();
+            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+            clone.setAttribute('width', Math.max(1, Math.round(r.width)) || 24);
+            clone.setAttribute('height', Math.max(1, Math.round(r.height)) || 24);
+            clone.removeAttribute('aria-hidden');
+            drawUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone)), false);
+        } else {
+            drawUrl(src.kind === 'img' ? (src.node.currentSrc || src.node.src) : src.url, true);
+        }
+    }
+    function cleanIconName(raw) {
+        let t = norm(String(raw || '').split('\n')[0]).replace(/\*\*|__/g, '');
+        t = t.replace(/^["'„“]+|["'“”.!:]+$/g, '').trim();
+        if (!t || /^(unknown|unbekannt)\b/i.test(t)) return null;
+        if (t.split(' ').length > 4 || t.length > 40) return null;              // Erklärung statt Name
+        return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    function nextIcon() {
+        const list = document.querySelectorAll('[data-a11y-label="button-ohne-namen"]:not([data-ai-icon]), [data-a11y-label="link-ohne-namen"]:not([data-ai-icon])');
+        for (const el of list) {
+            if (isInPanel(el) || hasAccessibleName(el)) continue;
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) continue;                               // unsichtbar (z. B. eingeklapptes Menü): später erneut
+            if (r.width > 200 || r.height > 200) { el.setAttribute('data-ai-icon', 'kein-symbol'); continue; }
+            const src = iconSource(el);
+            if (!src) { el.setAttribute('data-ai-icon', 'kein-symbol'); continue; }
+            return { el, src };
+        }
+        return null;
+    }
+    function processIcon(el, src) {
+        el.setAttribute('data-ai-icon', 'trying');
+        renderIcon(el, src, (dataUrl) => {
+            if (!dataUrl) { el.setAttribute('data-ai-icon', 'kein-bild'); return; }
+            const langCode = (document.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase();
+            const langName = LANG_NAMES[langCode] || 'English';
+            const isLink = el.tagName === 'A' || el.getAttribute('role') === 'link';
+            const kind = isLink ? 'link' : 'button';
+            // Linkziel nur, wenn der letzte Pfadteil ein Wort ist (z. B. /cart) – keine IDs, keine Parameter
+            let hint = '';
+            if (isLink && el.href) { try { const seg = new URL(el.href).pathname.split('/').filter(Boolean).pop() || ''; if (/^[a-z][a-z-]{1,29}$/i.test(seg)) hint = ` The link goes to "/${seg}".`; } catch (e) {} }
+            callModel(dataUrl, `This picture shows the icon of a ${kind} on a web page.${hint} What does the ${kind} do? Reply only with a short accessible name for it in ${langName}: 1 to 3 words, no punctuation, no quotes, no explanation. If you cannot tell what it does, reply exactly UNKNOWN.`, 20, {
+                ok: (text, model) => {
+                    const name = cleanIconName(text);
+                    el.setAttribute('data-ai-model', model);
+                    if (!name || hasAccessibleName(el)) {
+                        el.setAttribute('data-ai-icon', 'unbekannt');
+                        return;
+                    }
+                    setName(el, name, 'ki-symbol', 'data-a11y-aria');
+                    el.removeAttribute('data-a11y-label');
+                    if (!el.hasAttribute('aria-description') && !el.hasAttribute('aria-describedby'))
+                        el.setAttribute('aria-description', /^de$/.test(langCode) ? 'Name von KI vorgeschlagen' : 'Name suggested by AI');
+                    el.setAttribute('data-ai-icon', 'done');
+                    updateStat('ariaLabels', 1);
+                    log('🤖 Symbol benannt: ' + name, '#bae6fd');
+                },
+                retry: () => { el.removeAttribute('data-ai-icon'); },
+                fail:  () => el.setAttribute('data-ai-icon', 'failed')
+            });
+        });
+    }
+
+    let aiTurn = 0;
     function processNextImage() {
         if (!HF_KEY || !AI_ENABLED || aiBlocked) return;
+        // Bilder und Symbole abwechselnd, damit keines das andere aushungert
+        if (aiTurn++ % 2 === 0) { const ic = nextIcon(); if (ic) { processIcon(ic.el, ic.src); return; } }
         const img = Array.from(document.querySelectorAll('img')).find(i =>
             i.width > 100 && i.height > 50
             && needsDescription(i)
@@ -831,7 +1137,9 @@
             && !(i.src || '').startsWith('data:image/svg')
             && i.naturalWidth > 50
         );
-        if (img) processImage(img);
+        if (img) { processImage(img); return; }
+        const ic = nextIcon();
+        if (ic) processIcon(ic.el, ic.src);
     }
 
     // ─── MUTATION OBSERVER ───────────────────────────────────────────────────

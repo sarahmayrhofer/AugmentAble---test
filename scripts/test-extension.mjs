@@ -170,6 +170,7 @@ const record = (id, titel, res) => { results.push({ id, titel, ...res }); consol
 // ─── Testfälle aus tests/cases.mjs ─────────────────────────────────────────
 for (const c of CASES.filter((c) => !process.env.CASE || c.id.startsWith(process.env.CASE))) {
   const { page, panel } = await openCase(c.id, c.html, { ai: !!c.ai, store: c.store });
+  if (c.prepare) await page.evaluate(c.prepare);
   if (c.axePanel) {
     await page.evaluate(async (tags) => {
       const r = await window.axe.run({ include: [['#a11y-panel']] }, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });

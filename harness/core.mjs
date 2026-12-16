@@ -119,7 +119,10 @@ async function aiProxy(req, pageId, ai = CONFIG.AI) {
   if (ai && process.env.AI_MOCK) {
     // Test der Verkabelung ohne echten API-Aufruf
     // Prompt mit "MOCK_OPTIONS" (z. B. in figcaption) → Antwort wie gemma-3 mit mehreren Vorschlägen
-    const content = body.includes('MOCK_OPTIONS') ? 'Here are a few alt text options for the image, keeping in mind the context:\n\n**Option 1 (Concise):** Red trail running shoe, side view.\n\n**Option 2 (Detailed):** A bright red trail running shoe with a grippy black sole, shown from the side.' : 'MOCK description of the image';
+    // Symbol-Anfragen (v141.8): "Search"; Linkziel /mockunknown → UNKNOWN, /mocklong → Erklärung statt Name
+    const icon = body.includes('short accessible name');
+    const content = icon ? (body.includes('mockunknown') ? 'UNKNOWN' : body.includes('mocklong') ? 'This icon shows a magnifying glass, which usually means that the button opens the search.' : 'Search')
+      : body.includes('MOCK_OPTIONS') ? 'Here are a few alt text options for the image, keeping in mind the context:\n\n**Option 1 (Concise):** Red trail running shoe, side view.\n\n**Option 2 (Detailed):** A bright red trail running shoe with a grippy black sole, shown from the side.' : 'MOCK description of the image';
     const responseText = JSON.stringify({ choices: [{ message: { content } }] });
     aiLog.push({ ...rec, status: 200, cached: false, mock: true, text: content });
     return { status: 200, responseText, cached: false, model };
@@ -220,14 +223,14 @@ export async function injectAugmentAble(page, { raw = USERSCRIPT_RAW, ai = CONFI
     const t0 = Date.now();
     while (Date.now() - t0 < CONFIG.AI_WAIT_MS) {
       const pending = await page.evaluate(() => {
-        const trying = document.querySelectorAll('img[data-ai-done="trying"]').length;
+        const trying = document.querySelectorAll('img[data-ai-done="trying"], [data-ai-icon="trying"]').length;
         const open = (window.__augLog.gmXhr || []).filter((x) => x.status === undefined).length;
         return trying + open;
       });
       if (!pending) {
         // eine Intervallrunde abwarten, ob ein weiteres Bild aufgegriffen wird
         await page.waitForTimeout(CONFIG.AI_INTERVAL_MS * 2);
-        const again = await page.evaluate(() => document.querySelectorAll('img[data-ai-done="trying"]').length);
+        const again = await page.evaluate(() => document.querySelectorAll('img[data-ai-done="trying"], [data-ai-icon="trying"]').length);
         if (!again) break;
       }
       await page.waitForTimeout(500);

@@ -33,6 +33,11 @@ const MUTANTS = [
   { id: 'zoom-sperre-bleibt', fehler: 'user-scalable=no wird nicht entfernt', find: "if (k === 'user-scalable') return !(v === 'no' || v === '0');", repl: "if (k === 'user-scalable') return true;" },
   { id: 'iframe-ueberschreibt-namen', fehler: 'iframes mit vorhandenem title werden umbenannt', find: 'if (isInPanel(f) || hasAccessibleName(f) ||', repl: 'if (isInPanel(f) ||' },
   { id: 'iframe-raet-ohne-herkunft', fehler: 'iframes ohne Adresse bekommen einen geratenen Namen', find: 'if (!norm(src)) return null;', repl: '' },
+  { id: 'symbol-raet-bei-unknown', fehler: 'Antwort „UNKNOWN“ wird als Name gesetzt', find: 'if (!t || /^(unknown|unbekannt)\\b/i.test(t)) return null;', repl: 'if (!t) return null;' },
+  { id: 'symbol-erklaerung-als-name', fehler: 'Lange Erklärungen der KI werden als Name gesetzt', find: "if (t.split(' ').length > 4 || t.length > 40) return null;", repl: '' },
+  { id: 'symbol-ohne-kennzeichnung', fehler: 'KI-Name ist nicht als KI-Vorschlag gekennzeichnet', find: "el.setAttribute('aria-description', /^de$/.test(langCode) ? 'Name von KI vorgeschlagen' : 'Name suggested by AI');", repl: ';' },
+  { id: 'uebersicht-ohne-fokus', fehler: 'Seitenübersicht scrollt nur, setzt aber den Fokus nicht', find: 't.focus({ preventScroll: true });', repl: '' },
+  { id: 'uebersicht-tabindex-bleibt', fehler: 'Vorübergehendes tabindex="-1" bleibt an der Seite hängen', find: "t.removeAttribute('tabindex'); t.removeAttribute('data-a11y-tmp-focus');", repl: '' },
   { id: 'panel-ohne-css-schutz', fehler: 'Seiten-CSS schlägt ins Panel durch', find: "{ all: revert; }", repl: '{ }' },
 ];
 
@@ -61,6 +66,7 @@ async function runCase(browser, c, raw, tag) {
     const { injectError } = await injectAugmentAble(page, { raw, ai: !!c.ai });
     await page.evaluate(HELPERS);
     await page.evaluate((e) => { window.__injectError = e; }, injectError);
+    if (c.prepare) await page.evaluate(c.prepare);
     if (c.axePanel) {
       await page.evaluate(async (tags) => {
         const r = await window.axe.run({ include: [['#a11y-panel']] }, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });

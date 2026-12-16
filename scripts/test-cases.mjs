@@ -1,5 +1,6 @@
 // Testfälle je Kritikpunkt gegen beide Skriptversionen (v140 original, v141 korrigiert).
 //   npm test                 → Tabelle in der Konsole + results/tests.md
+//   prepare  (optional) läuft vor der Panel-Prüfung, z. B. Seitenübersicht öffnen
 //   CASE=k4 npm test         → nur Fälle, deren id mit "k4" beginnt
 // Exit-Code 1, wenn die korrigierte Version einen Fall nicht besteht.
 process.env.AI_MOCK = '1'; // KI-Fälle nutzen eine Mock-Antwort, es geht nichts an HuggingFace
@@ -42,6 +43,7 @@ for (const c of cases) {
     const { injectError } = await injectAugmentAble(page, { raw: script.raw, ai: !!c.ai });
     await page.evaluate(HELPERS);
     await page.evaluate((e) => { window.__injectError = e; }, injectError);
+    if (c.prepare) await page.evaluate(c.prepare);
     if (c.axePanel) {
       await page.evaluate(async (tags) => {
         const r = await window.axe.run({ include: [['#a11y-panel']] }, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });

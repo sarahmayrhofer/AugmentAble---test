@@ -109,7 +109,7 @@ chrome.storage.local.get(null, (store) => {
   };
   // Abfrage beim Einschalten im Panel: im Zugangscode-Modus nach dem Code fragen
   const prompt = (msg, d) => window.prompt(useCode()
-    ? '♿ AugmentAble: Zugangscode eingeben (erhalten Sie vom AugmentAble-Team).\\nHinweis: Bilder dieser Seite werden zur Beschreibung an den AugmentAble-Dienst übertragen.'
+    ? '♿ AugmentAble: Zugangscode eingeben (erhalten Sie vom AugmentAble-Team).\\nHinweis: Bilder und Symbole dieser Seite werden zur Beschreibung an den AugmentAble-Dienst übertragen.'
     : msg, d);
   // ─── Userscript (unverändert) ───────────────────────────────────────────────
 ${raw}
@@ -169,12 +169,12 @@ writeFileSync(path.join(OUT, 'options.html'), `<!doctype html>
   <div id="box-code">
     <label class="f" for="code">Zugangscode</label>
     <input type="text" id="code" autocomplete="off" spellcheck="false" placeholder="AA-XXXX-XXXX-XXXX" aria-describedby="hint-code">
-    <small id="hint-code">Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an den AugmentAble-Dienst übertragen. Gespeichert werden dort nur die erzeugten Beschreibungen, keine Bilder.</small>
+    <small id="hint-code">Bei eingeschalteter KI werden Bilder und Symbole der besuchten Seite zur Beschreibung an den AugmentAble-Dienst übertragen. Gespeichert werden dort nur die erzeugten Beschreibungen, keine Bilder.</small>
   </div>
   <div id="box-own">
     <label class="f" for="key">HuggingFace API Key</label>
     <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="hf_…" aria-describedby="hint-own">
-    <small id="hint-own">Wird nur lokal in Chrome gespeichert. Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an HuggingFace übertragen.</small>
+    <small id="hint-own">Wird nur lokal in Chrome gespeichert. Bei eingeschalteter KI werden Bilder und Symbole der besuchten Seite zur Beschreibung an HuggingFace übertragen.</small>
   </div>
   <div><button id="save" type="button">Speichern</button></div>
   <p id="status" role="status"></p>

@@ -24,7 +24,7 @@
 <body>
 <main>
   <h1><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false" style="flex:none"><rect width="32" height="32" rx="8" fill="#0b3d2e"/><circle cx="16" cy="8.5" r="3" fill="#c6f36b"/><path d="M7 13.5h18M16 13.5v6m0 0-5 7m5-7 5 7" stroke="#c6f36b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>AugmentAble</h1>
-  <p class="v">Version 141.7</p>
+  <p class="v">Version 141.8</p>
   <div class="row"><input type="checkbox" id="ai"><label for="ai">KI-Bildbeschreibung einschalten</label></div>
   <fieldset id="modes">
     <legend>Zugang zur KI</legend>
@@ -34,12 +34,12 @@
   <div id="box-code">
     <label class="f" for="code">Zugangscode</label>
     <input type="text" id="code" autocomplete="off" spellcheck="false" placeholder="AA-XXXX-XXXX-XXXX" aria-describedby="hint-code">
-    <small id="hint-code">Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an den AugmentAble-Dienst übertragen. Gespeichert werden dort nur die erzeugten Beschreibungen, keine Bilder.</small>
+    <small id="hint-code">Bei eingeschalteter KI werden Bilder und Symbole der besuchten Seite zur Beschreibung an den AugmentAble-Dienst übertragen. Gespeichert werden dort nur die erzeugten Beschreibungen, keine Bilder.</small>
   </div>
   <div id="box-own">
     <label class="f" for="key">HuggingFace API Key</label>
     <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="hf_…" aria-describedby="hint-own">
-    <small id="hint-own">Wird nur lokal in Chrome gespeichert. Bei eingeschalteter KI werden Bilder der besuchten Seite zur Beschreibung an HuggingFace übertragen.</small>
+    <small id="hint-own">Wird nur lokal in Chrome gespeichert. Bei eingeschalteter KI werden Bilder und Symbole der besuchten Seite zur Beschreibung an HuggingFace übertragen.</small>
   </div>
   <div><button id="save" type="button">Speichern</button></div>
   <p id="status" role="status"></p>

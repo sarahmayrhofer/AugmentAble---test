@@ -33,7 +33,7 @@ export function privacyPage(env) {
 <h2>Kurz gesagt</h2>
 <ul>
   <li>Alle Verbesserungen (Kontrast, Beschriftungen, Landmarks, Überschriften) laufen <strong>nur lokal</strong> in Ihrem Browser.</li>
-  <li>Die <strong>KI-Bildbeschreibung ist standardmäßig ausgeschaltet</strong>. Nur wenn Sie sie einschalten, werden Bilder an einen KI-Dienst gesendet.</li>
+  <li>Die <strong>KI-Bildbeschreibung ist standardmäßig ausgeschaltet</strong>. Nur wenn Sie sie einschalten, werden Bilder und Symbole an einen KI-Dienst gesendet.</li>
   <li>Wir speichern <strong>keine Bilder</strong>, keine besuchten Adressen und keinen Browserverlauf. Es gibt kein Tracking, keine Werbung und keinen Verkauf von Daten.</li>
 </ul>
 
@@ -42,9 +42,9 @@ export function privacyPage(env) {
 <p>Ihre Einstellungen (KI an/aus, Zugangscode oder eigener HuggingFace-Key) werden im Speicher der Erweiterung in Ihrem Browser abgelegt (<code>chrome.storage.local</code>) und nicht an uns übertragen, außer der Zugangscode bei jeder KI-Anfrage.</p>
 
 <h3>Bei eingeschalteter KI-Bildbeschreibung</h3>
-<p>Für Bilder ohne Beschreibung sendet die Erweiterung nacheinander (etwa ein Bild alle 6 Sekunden):</p>
+<p>Für Bilder ohne Beschreibung und für Schaltflächen oder Links, die nur ein Symbol ohne Namen zeigen, sendet die Erweiterung nacheinander (etwa eine Anfrage alle 6 Sekunden):</p>
 <ul>
-  <li>das Bild, verkleinert auf höchstens 512 Pixel, oder – wenn die Website das Auslesen nicht erlaubt – die öffentliche Adresse des Bildes,</li>
+  <li>das Bild, verkleinert auf höchstens 512 Pixel, oder – wenn die Website das Auslesen nicht erlaubt – die öffentliche Adresse des Bildes; bei Symbolen ein kleines Bild des Symbols (128 Pixel) und, falls vorhanden, das letzte Wort der Linkadresse (z. B. „/warenkorb“, ohne Parameter),</li>
   <li>einen kurzen Kontext von der Seite (Bildunterschrift, nächste Überschrift oder Seitentitel, höchstens 200 Zeichen) und die Seitensprache,</li>
   <li>Ihren Zugangscode.</li>
 </ul>
@@ -74,12 +74,12 @@ export function privacyPage(env) {
 <h2>Summary</h2>
 <ul>
   <li>All fixes (contrast, labels, landmarks, headings) run <strong>locally</strong> in your browser.</li>
-  <li><strong>AI image description is off by default.</strong> Images are only sent to an AI service after you turn it on.</li>
+  <li><strong>AI image description is off by default.</strong> Images and icons are only sent to an AI service after you turn it on.</li>
   <li>We do <strong>not store images</strong>, visited URLs or browsing history. No tracking, no ads, no sale of data.</li>
 </ul>
 <h2>What is processed</h2>
 <p><strong>Locally:</strong> your settings (AI on/off, access code or your own HuggingFace key) are kept in the extension's browser storage.</p>
-<p><strong>With AI description turned on</strong>, for images without a description the extension sends, one at a time (about one image every 6 seconds): the image scaled to at most 512 px, or its public URL if the site does not allow reading it; a short page context (caption, nearest heading or page title, max. 200 characters) and the page language; and your access code.</p>
+<p><strong>With AI description turned on</strong>, for images without a description and for buttons or links that only show an icon without a name, the extension sends, one at a time (about one request every 6 seconds): the image scaled to at most 512 px, or its public URL if the site does not allow reading it (for icons: a small 128 px picture of the icon and, if present, the last word of the link address such as "/cart", without parameters); a short page context (caption, nearest heading or page title, max. 200 characters) and the page language; and your access code.</p>
 <p><strong>With an access code</strong>, this goes to the AugmentAble service (hosted on Cloudflare Workers), which forwards image and context to an AI model – currently via the HuggingFace Inference Router (HuggingFace selects the provider) or Microsoft Azure OpenAI – and returns the description. The service stores the access code with a pseudonymous label, a per-code daily request count (for usage limits), and a cache of a SHA-256 hash of the request plus the generated description. The image cannot be reconstructed from the hash. Cloudflare briefly processes connection data such as IP addresses as the hosting provider; we do not analyse it.</p>
 <p><strong>With your own HuggingFace key</strong>, data goes directly to HuggingFace under their privacy policy; the AugmentAble service is not involved.</p>
 <h2>Purpose, retention, your rights</h2>
