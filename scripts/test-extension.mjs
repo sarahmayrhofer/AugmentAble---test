@@ -102,7 +102,9 @@ const armSw = (mode) => swEval(([mode, realProxy, testProxy]) => {
       self.__hf.log.push(entry);
       if (self.__hf.mode === 'mock') {
         entry.status = 200;
-        const content = (prompt || '').includes('MOCK_OPTIONS') ? 'Here are a few alt text options for the image, keeping in mind the context:\n\n**Option 1 (Concise):** Red trail running shoe, side view.\n\n**Option 2 (Detailed):** A bright red trail running shoe with a grippy black sole, shown from the side.' : 'MOCK description of the image';
+        const P = prompt || '';
+        // Symbol-Anfragen (v141.8) wie im Harness: "Search", /mockunknown → UNKNOWN, /mocklong → Erklärung
+        const content = P.includes('short accessible name') ? (P.includes('mockunknown') ? 'UNKNOWN' : P.includes('mocklong') ? 'This icon shows a magnifying glass, which usually means that the button opens the search.' : 'Search') : P.includes('MOCK_OPTIONS') ? 'Here are a few alt text options for the image, keeping in mind the context:\n\n**Option 1 (Concise):** Red trail running shoe, side view.\n\n**Option 2 (Detailed):** A bright red trail running shoe with a grippy black sole, shown from the side.' : 'MOCK description of the image';
         return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
       // Modus 'proxy': Test-Adresse → echter Proxy (E6)
