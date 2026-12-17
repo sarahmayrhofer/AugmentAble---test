@@ -1,5 +1,5 @@
 // AUTOMATISCH ERZEUGT von scripts/build-extension.mjs – nicht von Hand ändern.
-// Quelle: userscript/augmentable.user.js (v141.8, sha256 3e750bdac79bce9040191ffe207a202a94c07d821aec9e4238ae118a90436002)
+// Quelle: userscript/augmentable.user.js (v141.8, sha256 fc939b800db67f1d62ad208702e1dba640898de393225e6027e0315e2d0df86d)
 chrome.storage.local.get(null, (store) => {
   store = store || {};
   const PROXY = "https://augmentable-proxy.augmentable.workers.dev";
@@ -1065,12 +1065,17 @@ chrome.storage.local.get(null, (store) => {
             im.src = url;
         };
         if (src.kind === 'font') {
-            ctx.fillStyle = src.color;
-            ctx.font = src.font;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(src.char, ICON_PX / 2, ICON_PX / 2);
-            finish();
+            // Symbolschrift erst zeichnen, wenn sie geladen ist (Icon-Fonts werden oft nachgeladen)
+            const draw = () => {
+                ctx.fillStyle = src.color;
+                ctx.font = src.font;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(src.char, ICON_PX / 2, ICON_PX / 2);
+                finish();
+            };
+            if (document.fonts && document.fonts.load) document.fonts.load(src.font, src.char).then(draw, draw);
+            else draw();
         } else if (src.kind === 'svg') {
             const orig = src.node;
             const clone = orig.cloneNode(true);

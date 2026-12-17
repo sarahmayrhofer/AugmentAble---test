@@ -1032,12 +1032,17 @@
             im.src = url;
         };
         if (src.kind === 'font') {
-            ctx.fillStyle = src.color;
-            ctx.font = src.font;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(src.char, ICON_PX / 2, ICON_PX / 2);
-            finish();
+            // Symbolschrift erst zeichnen, wenn sie geladen ist (Icon-Fonts werden oft nachgeladen)
+            const draw = () => {
+                ctx.fillStyle = src.color;
+                ctx.font = src.font;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(src.char, ICON_PX / 2, ICON_PX / 2);
+                finish();
+            };
+            if (document.fonts && document.fonts.load) document.fonts.load(src.font, src.char).then(draw, draw);
+            else draw();
         } else if (src.kind === 'svg') {
             const orig = src.node;
             const clone = orig.cloneNode(true);

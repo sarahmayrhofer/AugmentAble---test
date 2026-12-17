@@ -283,9 +283,9 @@ export const CASES = [
   },
   {
     id: 'x3-symbol-schriftzeichen', kritik: 'Symbol-Namen (v141.8)', titel: 'Link mit Symbolschrift (Icon-Font)',
-    erwartung: 'Ein Symbol aus einer Icon-Schrift (Zeichen im Private-Use-Bereich über ::before) wird gezeichnet und benannt.',
+    erwartung: 'Ein Symbol aus einer geladenen Icon-Schrift (Codicons, Zeichen im Private-Use-Bereich über ::before) wird gezeichnet und benannt.',
     ai: true,
-    html: page('<style>.ic::before{content:"\\e900";font-size:20px}</style><a id="t" href="/warenkorb"><i class="ic"></i></a>'),
+    html: page('<style>@font-face{font-family:TestIcons;src:url(testicons.ttf)}.ic::before{content:"\\ea6d";font-family:TestIcons;font-size:20px}</style><a id="t" href="/warenkorb"><i class="ic"></i></a>'),
     check: () => { const a = document.getElementById('t'); const n = __name(a); const p = (window.__augLog.gmXhr.find((x) => /accessible name/.test(x.prompt || '')) || {}).prompt || '';
       return { pass: n === 'Search' && /link/.test(p) && /\/warenkorb/.test(p), detail: `Name: „${n}“, Prompt: ${p.slice(0, 110)}…` }; },
   },

@@ -21,6 +21,8 @@ function png(w, h) {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 const FOTO = png(300, 200);
+// Symbolschrift für den Icon-Font-Fall (Codicons aus playwright-core, Zeichen im Private-Use-Bereich)
+const ICONFONT = path.join(ROOT, 'node_modules/playwright-core/lib/vite/recorder/assets/codicon-DCmgc-ay.ttf');
 
 const HELPERS = () => {
   window.__name = (el) => { const ax = window.axe; ax.setup(document); try { return el.closest('[aria-hidden="true"]') ? '' : ax.commons.text.accessibleTextVirtual(ax.utils.getNodeFromTree(el)).trim(); } finally { ax.teardown(); } };
@@ -39,7 +41,7 @@ const results = [];
 for (const c of cases) {
   const row = { id: c.id, kritik: c.kritik, titel: c.titel, erwartung: c.erwartung };
   for (const [name, script] of Object.entries(versions)) {
-    const { page, context } = await openPage(browser, { pageId: `test-${c.id}-${name}`, baseUrl: `https://testfall.test/${c.id}/`, html: c.html, ai: !!c.ai, store: c.store, extraRoutes: { 'foto.png': FOTO, 'icon.png': FOTO } });
+    const { page, context } = await openPage(browser, { pageId: `test-${c.id}-${name}`, baseUrl: `https://testfall.test/${c.id}/`, html: c.html, ai: !!c.ai, store: c.store, extraRoutes: { 'foto.png': FOTO, 'icon.png': FOTO, 'testicons.ttf': ICONFONT } });
     const { injectError } = await injectAugmentAble(page, { raw: script.raw, ai: !!c.ai });
     await page.evaluate(HELPERS);
     await page.evaluate((e) => { window.__injectError = e; }, injectError);

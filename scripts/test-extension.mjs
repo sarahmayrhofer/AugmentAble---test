@@ -126,6 +126,7 @@ await context.route('https://testfall.test/**', (route) => {
   const url = route.request().url();
   // E6: je Lauf ein eigenes Bild (Seed aus der Lauf-Kennung), damit der Proxy-Cache es nicht kennt
   const e6 = url.match(/\/e6-proxy-(\d+)-/);
+  if (/testicons\.ttf$/.test(url)) return route.fulfill({ path: path.join(ROOT, 'node_modules/playwright-core/lib/vite/recorder/assets/codicon-DCmgc-ay.ttf'), contentType: 'font/ttf' });
   if (/\.(png)$/.test(url)) return route.fulfill({ body: e6 ? png(300, 200, +e6[1] % 251, e6[1].slice(-13)) : FOTO, contentType: 'image/png' });
   if (route.request().isNavigationRequest()) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: currentHtml });
   return route.abort();
