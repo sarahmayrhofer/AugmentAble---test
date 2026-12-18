@@ -18,6 +18,8 @@ const MUTANTS = [
   { id: 'kontrast-nur-elternkette', fehler: 'Hintergrund nur aus der Elternkette (Stand v141.4, Cookie-Dialog-Fehler)', find: 'const stack = stackBelow(el);', repl: 'const stack = null;' },
   { id: 'kontrast-ohne-hintergrund', fehler: 'Hintergrund nur am Element selbst, darunterliegende Ebenen ignoriert', find: 'return i >= 0 ? stack.slice(i) : null;', repl: 'return i >= 0 ? [el] : null;' },
   { id: 'kontrast-farbe-nicht-gesetzt', fehler: 'Element wird als korrigiert markiert, die neue Farbe aber nicht gesetzt (v140-Verhalten)', find: "el.style.setProperty('color', `rgb(${c[0]},${c[1]},${c[2]})`, 'important');", repl: '' },
+  { id: 'kontrast-text-auf-bild', fehler: 'Bild unter dem Text wird ignoriert (Stand v141.8, oebb.at-Slider)', find: 'if (overMedia(el, media)) return;', repl: '' },
+  { id: 'kontrast-unsichtbarer-text', fehler: 'Auch nicht dargestellter Text wird umgefärbt (ausgeblendete Slides, Stand v141.8)', find: 'if (!el.getClientRects().length) return;', repl: '' },
   // Äquivalent: adjustColor erreicht mit Schwarz oder Weiß immer den Zielkontrast (mind. 4,58:1), die Farbe ist also nie gleich.
   // Kein Testfall kann diesen Unterschied zeigen; er zählt nicht zur Quote.
   { id: 'kontrast-marker-ohne-aenderung', fehler: 'Prüfung „Farbe unverändert“ entfernt', find: "if (c.join() === fg.join()) return;", repl: '', aequivalent: 'adjustColor erreicht mit Schwarz oder Weiß immer ≥ 4,58:1, die Farbe ändert sich also immer' },

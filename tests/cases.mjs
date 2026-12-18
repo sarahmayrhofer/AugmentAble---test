@@ -53,6 +53,35 @@ export const CASES = [
       return { pass: c === 'rgb(255, 255, 255)' && r >= 4.5, detail: `Farbe ${c}, Kontrast ${r.toFixed(2)}:1, markiert: ${el.hasAttribute('data-a11y-contrast')}` }; },
   },
   {
+    id: 'k1-text-auf-foto', kritik: 'K1 Kontrast (v141.9, oebb.at)', titel: 'Weißer Text auf einem Foto',
+    erwartung: 'Weißer Text über einem dunklen Bild (<img>, wie in Slidern und Teasern) bleibt weiß. Ein <img> hat keine Hintergrundfarbe; v141.8 hielt den Hintergrund deshalb für weiß und färbte den Text grau.',
+    html: page('<div style="position:relative;width:600px;height:200px"><img alt="" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22200%22%3E%3Crect width=%22600%22 height=%22200%22 fill=%22%23202020%22/%3E%3C/svg%3E" style="position:absolute;inset:0;width:600px;height:200px"><h2 id="t" style="position:relative;margin:0;padding:40px;color:#ffffff">Neuer Fahrplan</h2></div>'),
+    check: () => { const el = document.getElementById('t'); const c = getComputedStyle(el).color;
+      return { pass: c === 'rgb(255, 255, 255)', detail: `Farbe ${c}, markiert: ${el.hasAttribute('data-a11y-contrast')}` }; },
+  },
+  {
+    id: 'k1-text-auf-foto-ausserhalb', kritik: 'K1 Kontrast (v141.9, oebb.at)', titel: 'Weißer Text auf einem Foto, Slide außerhalb des Bildschirms',
+    erwartung: 'Auch auf einer gerade nicht sichtbaren Slide (außerhalb des Bildschirms) bleibt weißer Text über einem Bild weiß.',
+    html: page('<div style="position:relative;width:600px;height:200px;transform:translateX(3000px)"><img alt="" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22200%22%3E%3Crect width=%22600%22 height=%22200%22 fill=%22%23202020%22/%3E%3C/svg%3E" style="position:absolute;inset:0;width:600px;height:200px"><h2 id="t" style="position:relative;margin:0;padding:40px;color:#ffffff">Nightjet</h2></div>'),
+    check: () => { const el = document.getElementById('t'); const c = getComputedStyle(el).color;
+      return { pass: c === 'rgb(255, 255, 255)', detail: `Farbe ${c}, markiert: ${el.hasAttribute('data-a11y-contrast')}` }; },
+  },
+  {
+    id: 'k1-versteckte-slide', kritik: 'K1 Kontrast (v141.9, oebb.at)', titel: 'Weißer Text auf einer ausgeblendeten Slide',
+    erwartung: 'Text auf einer gerade ausgeblendeten Slide (display:none an der Slide, weißer Slide-Hintergrund, Foto darüber) wird nicht umgefärbt, solange er nicht dargestellt wird; sein echter Hintergrund ist unbekannt. Wird die Slide sichtbar, bleibt der Text weiß. (v141.8 färbte ihn grau.)',
+    html: page('<div id="s" style="display:none;background:#ffffff"><div style="position:relative;width:600px;height:200px"><img alt="" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22200%22%3E%3Crect width=%22600%22 height=%22200%22 fill=%22%23202020%22/%3E%3C/svg%3E" style="position:absolute;inset:0;width:600px;height:200px"><h2 id="t" style="position:relative;margin:0;padding:40px;color:#ffffff">Nightjet</h2></div></div>'),
+    check: async () => { const el = document.getElementById('t'); const vorher = getComputedStyle(el).color;
+      document.getElementById('s').style.display = 'block'; await new Promise((r) => setTimeout(r, 2500));
+      const c = getComputedStyle(el).color;
+      return { pass: vorher === 'rgb(255, 255, 255)' && c === 'rgb(255, 255, 255)', detail: `ausgeblendet: ${vorher}, sichtbar: ${c}` }; },
+  },
+  {
+    id: 'k1-text-neben-bild', kritik: 'K1 Kontrast (v141.9)', titel: 'Hellgrauer Text neben einem Bild',
+    erwartung: 'Ein Bild daneben (nicht darunter) verhindert die Korrektur nicht: Hellgrau auf Weiß wird weiterhin auf mindestens 4,5:1 gebracht.',
+    html: page('<div style="display:flex;gap:12px;background:#ffffff"><img alt="" width="80" height="80" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22%3E%3Crect width=%2280%22 height=%2280%22 fill=%22%23202020%22/%3E%3C/svg%3E"><p id="t" style="color:#a0a0a0">Hellgrau neben einem Bild</p></div>'),
+    check: () => { const r = __ratio(document.getElementById('t')); return { pass: r >= 4.5, detail: `Kontrast nachher ${r.toFixed(2)}:1` }; },
+  },
+  {
     id: 'k1-guter-kontrast-bleibt', kritik: 'K1 Kontrast', titel: 'Guter Kontrast bleibt unverändert',
     erwartung: 'Text, der AAA schon erfüllt, wird nicht angefasst.',
     html: page('<p id="t" style="color:#222222;background:#ffffff">Dunkelgrau auf Weiß</p>'),

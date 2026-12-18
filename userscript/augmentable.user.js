@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AugmentAbleDemo
 // @namespace    http://tampermonkey.net/
-// @version      141.8
+// @version      141.9
 // @description  AI Image and Icon Description (opt-in), Contrast, ARIA, Forms, Landmarks, Page Overview, Heading Check & Focus Enforcer
 // @author       AugmentAble
 // @match        *://*/*
@@ -50,6 +50,8 @@
  *              per aria-description gekennzeichnet; unerkannt oder zu lang → nichts gesetzt).
  *              Seitenübersicht im Panel: Bereiche, Überschriften und optisch hervorgehobene Texte; Auswahl setzt
  *              den Fokus dorthin, ohne die Struktur der Seite zu verändern.
+ *      v141.9: Kontrast – Text über Bild, Video oder Canvas und gerade nicht dargestellter Text (ausgeblendete
+ *              Slides) werden nicht mehr umgefärbt; der Hintergrund ist dort unbekannt (oebb.at: weißer Slider-Text wurde grau).
  */
 
 (function() {
@@ -532,12 +534,30 @@
         if (best) return best.c;
         return contrastRatio([0,0,0], bg) >= contrastRatio([255,255,255], bg) ? [0,0,0] : [255,255,255];
     }
+    // v141.9: Liegt ein Bild, Video oder Canvas unter der Textmitte, ist die Hintergrundfarbe
+    // unbekannt – nichts ändern. Sonst wird weißer Text auf Fotos (Slider, Teaser) grau gefärbt,
+    // weil <img> keine Hintergrundfarbe hat (oebb.at, 18.12.: 21 Texte schlechter statt besser).
+    // Gilt auch für Text außerhalb des Bildschirms (nicht sichtbare Slides): getBoundingClientRect
+    // liefert dort ebenfalls Koordinaten.
+    function mediaRects() {
+        return Array.prototype.map.call(document.querySelectorAll('img,picture,video,canvas,iframe,object,embed'), m => m.getBoundingClientRect())
+            .filter(r => r.width > 1 && r.height > 1);
+    }
+    function overMedia(el, rects) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return false;
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return rects.some(m => x >= m.left && x <= m.right && y >= m.top && y <= m.bottom);
+    }
     function fixContrast() {
-        let fixed = 0;
+        let fixed = 0, media = null;
         document.querySelectorAll('p,span,a,li,td,th,label,h1,h2,h3,h4,h5,h6,button,div,dt,dd,strong,em,b,small').forEach(el => {
             if (el.getAttribute('data-a11y-contrast') || isInPanel(el) || !hasOwnText(el)) return;
             const s  = window.getComputedStyle(el);
             if (s.visibility === 'hidden' || s.display === 'none') return;
+            // Nicht dargestellt (z. B. ausgeblendete Slide, display:none weiter oben): Hintergrund unbekannt.
+            // Wird das Element später sichtbar, prüft der nächste Durchlauf es mit dem echten Hintergrund.
+            if (!el.getClientRects().length) return;
             const fgA = parseRGBA(s.color);
             const bg  = effectiveBackground(el);
             if (!fgA || !bg) return;
@@ -546,6 +566,8 @@
             const isLarge   = size >= 24 || (weight >= 700 && size >= 18.66);
             const threshold = isLarge ? 3.0 : 4.5;
             if (contrastRatio(fg, bg) >= threshold) return;
+            if (!media) media = mediaRects();
+            if (overMedia(el, media)) return;
             const c = adjustColor(fg, bg, threshold + 0.05);
             if (c.join() === fg.join()) return;
             el.style.setProperty('color', `rgb(${c[0]},${c[1]},${c[2]})`, 'important');
